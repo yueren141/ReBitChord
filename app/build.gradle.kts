@@ -149,7 +149,16 @@ android {
         }
         create("prod") {
             dimension = "env"
-            // Matches defaultConfig — this is the package already shipped/installed.
+            // [CARLINK-TRIAL] Spoof the package to hit the ICCOA carlink
+            // media adapter whitelist (pa.c switch on packageName). The car
+            // head unit gates "lyrics mode" per package; com.music.bitchord
+            // is unknown to it and gets "该音源应用暂未适配". This trial
+            // rides com.netease.cloudmusic so the carlink netease adapter is
+            // selected. Trial build only: mutually exclusive with a real
+            // NetEase Cloud Music install, and Drive OAuth must be
+            // re-registered for this package.
+            applicationId = "com.netease.cloudmusic"
+            resValue("string", "app_name", "ReBitChord NCM")
         }
     }
 
