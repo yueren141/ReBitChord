@@ -62,7 +62,7 @@ object FloatingLyrics {
         val tv = TextView(context).apply {
             textSize = 16f
             setTextColor(0xFFFFFFFF.toInt())
-            setShadowLayer(4f, 0f, 2f, 0x99000000)
+            setShadowLayer(4f, 0f, 2f, 0x99000000.toInt())
             maxLines = 2
             ellipsize = null
             setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8))
