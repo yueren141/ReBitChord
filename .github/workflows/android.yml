@@ -22,17 +22,24 @@ jobs:
 
     - name: Setup Secrets (Keystore & local.properties)
       run: |
-        echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-        echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
-        echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
-        echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
+        # [XINGHAI-PATCH] Fork has no signing secrets: generate a self-signed
+        # keystore on the fly so assembleProdRelease produces an installable
+        # (debug-equivalent trust) APK. Optional feature keys stay empty.
+        echo "LASTFM_API_KEY=" > local.properties
+        echo "LASTFM_SECRET=" >> local.properties
+        echo "LISTEN_TOGETHER_SERVER=" >> local.properties
+        echo "ADDON_AUTH_SERVER=" >> local.properties
 
-        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > bitchord-release.jks
+        rm -f bitchord-release.jks
+        keytool -genkeypair -v -keystore bitchord-release.jks -storetype JKS \
+          -alias bitchord -keyalg RSA -keysize 2048 -validity 10000 \
+          -storepass xinghai-fork-key -keypass xinghai-fork-key \
+          -dname "CN=BitChord Fork, OU=Personal, O=Personal, C=CN"
         {
           echo "storeFile=bitchord-release.jks"
-          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
-          echo "keyAlias=${{ secrets.KEY_ALIAS }}"
-          echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
+          echo "storePassword=xinghai-fork-key"
+          echo "keyAlias=bitchord"
+          echo "keyPassword=xinghai-fork-key"
         } > keystore.properties
 
     - name: Grant execute permission for gradlew

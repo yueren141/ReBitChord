@@ -2331,7 +2331,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // Every enabled addon, including ones the connection's quality setting
         // skips for playback: their rows are still worth seeing, and the
         // search page dims them and says why on a tap — see `isBlocked` there.
-        val addons = SourceRegistry.active().filterIsInstance<AddonSource>()
+        // [XINGHAI-PATCH] QuickJS 模块源（CUSTOM_MODULE / MODULE，如由 LX 自定义
+        // 音源转换的星海源）同样实现 MusicSource.search，一并纳入 Addons 搜索页，
+        // 让转换后的音源可以直接在搜索标签里出结果、点播即走自己的流。
+        val addons = SourceRegistry.active().filter {
+            it.kind == SourceKind.ADDON ||
+                it.kind == SourceKind.CUSTOM_MODULE ||
+                it.kind == SourceKind.MODULE
+        }
         if (addons.isEmpty()) {
             _addonResults.value = UiState.Error(text(R.string.search_addons_none))
             return
