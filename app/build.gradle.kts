@@ -152,13 +152,15 @@ android {
             // [CARLINK-TRIAL] Spoof the package to hit the ICCOA carlink
             // media adapter whitelist (pa.c switch on packageName). The car
             // head unit gates "lyrics mode" per package; com.music.bitchord
-            // is unknown to it and gets "该音源应用暂未适配". This trial
-            // rides com.netease.cloudmusic so the carlink netease adapter is
-            // selected. Trial build only: mutually exclusive with a real
-            // NetEase Cloud Music install, and Drive OAuth must be
-            // re-registered for this package.
-            applicationId = "com.netease.cloudmusic"
-            resValue("string", "app_name", "ReBitChord NCM")
+            // is unknown to it and gets "该音源应用暂未适配". The netease
+            // spoof (com.netease.cloudmusic) still failed — the netease
+            // adapter talks to NetEase through a private channel, so this
+            // trial rides com.tencent.qqmusic to select the QQ Music carlink
+            // adapter instead. Trial build only: mutually exclusive with a
+            // real QQ Music install, and Drive OAuth must be re-registered
+            // for this package.
+            applicationId = "com.tencent.qqmusic"
+            resValue("string", "app_name", "ReBitChord QQ")
         }
     }
 
