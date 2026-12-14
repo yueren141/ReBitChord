@@ -411,6 +411,9 @@
     <string name="artist_signatures_test_failed">Could not reach the API at that URL</string>
     <string name="synced_lyrics">Synced lyrics</string>
     <string name="synced_lyrics_subtitle">Lights up the words on the player as they’re sung</string>
+    <string name="floating_lyrics">Floating lyrics</string>
+    <string name="floating_lyrics_subtitle">Shows a lyric bubble on top of any screen — mirror the phone to the car to see lyrics there. Drag the bubble to move it.</string>
+    <string name="floating_lyrics_permission_toast">Allow “Display over other apps” for ReBitChord first, then turn this on again.</string>
     <string name="hide_lyrics_preview">Hide Lyrics Preview</string>
     <string name="hide_lyrics_preview_subtitle">Hides the lyrics line on the main player screen</string>
     <string name="lyrics_sources">Lyrics sources</string>

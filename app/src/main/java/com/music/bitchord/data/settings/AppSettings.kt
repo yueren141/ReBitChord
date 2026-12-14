@@ -293,6 +293,17 @@ object AppSettings {
      * See [com.music.bitchord.playback.smart.TransitionPlanner].
      */
     val smartFadeEnabled = MutableStateFlow(false)
+
+    /**
+     * [REBITCHORD-PATCH] 桌面悬浮歌词（WindowManager overlay）总开关。开着时
+     * PlaybackService 的歌词 tick 会同步喂给悬浮窗；配合手车互联的镜像模式，
+     * 歌词随手机画面投到车机（车联歌词卡片的包名门禁之外唯一可行的路）。
+     */
+    val floatingLyricsEnabled = MutableStateFlow(false)
+
+    /** 悬浮歌词气泡左上角位置（像素），拖动结束后写入。 */
+    val floatingLyricsOffsetX = MutableStateFlow(0)
+    val floatingLyricsOffsetY = MutableStateFlow(200)
     private val _autoMixArtwork = MutableStateFlow(AutoMixArtworkPreferences())
     val autoMixArtwork = _autoMixArtwork.asStateFlow()
     val sleepTimerFadeOut = MutableStateFlow(true)
@@ -1056,6 +1067,10 @@ object AppSettings {
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        // [REBITCHORD-PATCH] 悬浮歌词开关与位置
+        floatingLyricsEnabled.value = prefs.getBoolean(KEY_FLOATING_LYRICS, false)
+        floatingLyricsOffsetX.value = prefs.getInt(KEY_FLOATING_LYRICS_X, 0)
+        floatingLyricsOffsetY.value = prefs.getInt(KEY_FLOATING_LYRICS_Y, 200)
         _autoMixArtwork.value = AutoMixArtworkPreferences(
             artTransition = prefs.getBoolean(KEY_AUTOMIX_ART_TRANSITION, false),
             miniPlayerTransition = prefs.getBoolean(KEY_AUTOMIX_MINI_ART_TRANSITION, false),
@@ -1393,6 +1408,22 @@ object AppSettings {
         }
         smartFadeEnabled.value = value
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
+    }
+
+    /** [REBITCHORD-PATCH] 悬浮歌词开关。 */
+    fun setFloatingLyricsEnabled(value: Boolean) {
+        floatingLyricsEnabled.value = value
+        prefs.edit().putBoolean(KEY_FLOATING_LYRICS, value).apply()
+    }
+
+    /** [REBITCHORD-PATCH] 拖动结束时保存气泡位置。 */
+    fun setFloatingLyricsOffset(x: Int, y: Int) {
+        floatingLyricsOffsetX.value = x
+        floatingLyricsOffsetY.value = y
+        prefs.edit()
+            .putInt(KEY_FLOATING_LYRICS_X, x)
+            .putInt(KEY_FLOATING_LYRICS_Y, y)
+            .apply()
     }
 
     fun setAutoMixArtTransition(value: Boolean) {
@@ -2416,6 +2447,10 @@ object AppSettings {
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
+    // [REBITCHORD-PATCH] 悬浮歌词
+    private const val KEY_FLOATING_LYRICS = "floating_lyrics_enabled"
+    private const val KEY_FLOATING_LYRICS_X = "floating_lyrics_offset_x"
+    private const val KEY_FLOATING_LYRICS_Y = "floating_lyrics_offset_y"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"

@@ -1494,6 +1494,13 @@ class PlaybackService : MediaLibraryService() {
                 )
             }
         }
+        // [REBITCHORD-PATCH] 桌面悬浮歌词开关：跟随同一歌词 tick 喂行，
+        // 配合手车互联镜像模式把歌词投到车机（绕开车联歌词卡的包名门禁）。
+        scope.launch {
+            AppSettings.floatingLyricsEnabled.collectLatest { enabled ->
+                FloatingLyrics.setEnabled(enabled, applicationContext)
+            }
+        }
         // Signing in or out adds or removes Like everywhere at once.
         scope.launch {
             SignedIn.state(this@PlaybackService)
@@ -8867,6 +8874,10 @@ class PlaybackService : MediaLibraryService() {
             carLyricsCurrentLine = null
         }
         val carLineChanged = previousCarLine != carLyricsCurrentLine
+
+        // [REBITCHORD-PATCH] 桌面悬浮歌词与车机歌词键共用同一状态：
+        // 行内跟随 carLyricsCurrentLine，空隙/无歌词时回落为「歌名 — 歌手」。
+        FloatingLyrics.onTick(carLyricsCurrentLine, currentSong.title, currentSong.artist)
 
         if (subtitleText != lastPublishedSubtitle || carLineChanged) {
             lastPublishedSubtitle = subtitleText
