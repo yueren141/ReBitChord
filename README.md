@@ -1,156 +1,107 @@
 <div align="center">
 
-<br/>
-<br/>
+# ReBitChord
 
-<img src="Logo.png" alt="BitChord app icon" width="200" />
+### BitChord 定制版 · 自定义音源 + 车机歌词
 
-# BitChord
+基于 [BitChord](https://github.com/kushagrasinghx/BitChord) 的个人定制分支，不改上游架构，只打补丁。
 
-### Aesthetic YouTube Music Client
+[![Latest release](https://img.shields.io/github/v/release/yueren141/ReBitChord?style=for-the-badge&labelColor=0d1117&label=%E6%9C%80%E6%96%B0%E7%89%88)](https://github.com/yueren141/ReBitChord/releases)
+[![Upstream](https://img.shields.io/badge/%E4%B8%8A%E6%B8%B8-BitChord-blue?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord)
+[![License](https://img.shields.io/github/license/yueren141/ReBitChord?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
-<br/>
-
-[![Latest release](https://img.shields.io/github/v/release/kushagrasinghx/BitChord?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord/releases)
-[![License](https://img.shields.io/github/license/kushagrasinghx/BitChord?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/kushagrasinghx/BitChord/total?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord/releases)
-[![Listening now](https://api.bitchord.kushagrasingh.in/api/stats/live/badge.svg)](https://api.bitchord.kushagrasingh.in/api/stats/live)
-
-<br/>
-
-[**Download**](#download) · [**Features**](#features) · [**Contributing**](#contributing) · [**Support**](#support) · [**Disclaimer**](#disclaimer)
-
-<br/>
-
-<a href="https://fmhy.net/mobile#youtube-music" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="Featured on FMHY" height="55"/></a>
-<a href="https://trendshift.io/repositories/177639?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-177639" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/177639" alt="kushagrasinghx%2FBitChord | Trendshift" width="250" height="55"/></a>
-
-</div>
-
-> [!IMPORTANT]
-> BitChord is not affiliated with, endorsed by, or connected to YouTube or Google in any way. Use it at your own discretion.
-
----
-
-<div align="center">
-
-<img src="Banner.png" alt="BitChord banner" width="100%" />
-
-<h1><a id="features"></a>Features</h1>
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-
-#### Playback
-- **Search, browse and play** anything available on YouTube Music.
-- **Hi-Res lossless audio** — FLAC/ALAC from a configured module source, with YouTube Music as fallback.
-- **Gapless playback with true crossfade**, adjustable 0–12s.
-- **Automix [Beta]** — DJ-style transitions with beat-matching and tempo-stretching.
-- **Offline downloads** — save tracks with embedded metadata.
-- **Local music library** integration.
-- **Background playback** via a proper foreground media session.
-- **Apple-like lyrics animation** — credit to [binimum](https://github.com/binimum/am-lyrics).
-
-#### Connectivity & Accounts
-- **Sign in with your Google account** for personalized content.
-- **Spotify integration** — connect your account to play your playlists and Liked Songs.
-- **Discord Rich Presence** — in-app login, live track/artist/album and progress.
-- **Scrobbling** to Last.fm and ListenBrainz.
-- **Pluggable sources** — add, edit, test and health-check module sources.
-
-    </td>
-    <td width="50%" valign="top">
-
-#### Experience
-- **Animated album canvas** — motion artwork on the now-playing screen.
-- **Word-synced lyrics** — word/syllable-level highlighting from multiple sources.
-- **Lyrics providers** — credit to [lrc.red](https://lrc.red), [BiniLyrics](https://github.com/binimum), [BetterLyrics](https://github.com/better-lyrics/better-lyrics), [LyricsPlus](https://github.com/ibratabian17/YouLyPlus), [SimpMusic](https://github.com/maxrave-dev/SimpMusic), [Unison](https://unison.boidu.dev), [Megalobiz](https://www.megalobiz.com), [KuGou](https://www.kugou.com), [LRCLIB](https://lrclib.net) and [Genius](https://genius.com).
-- **Dynamic, artwork-driven theming** — Material palette extracted from album art.
-- **Frosted-glass UI** — Telegram-style translucent bars via Haze, Material 3 theming.
-
-#### Controls & Tweaks
-- **Per-network audio quality** — separate quality ceilings for Wi-Fi and mobile data.
-- **Playback speed control** (0.5×–2.0×) and **skip silence**.
-- **Sleep timer** — fixed presets or "stop after this track".
-- **System equalizer** integration.
-- **Bit-perfect USB exclusive output** — sends lossless tracks to a USB DAC unchanged, at each track's own rate and bit depth. Thanks to [Mornye](https://github.com/mornyeapp/Mornye) for the reference.
-- **Stats for nerds** — codec, bit depth, sample rate, and more on the now-playing screen.
-
-    </td>
-  </tr>
-</table>
+[**下载**](#下载) · [**改了什么**](#改了什么) · [**接入星海音源**](#接入星海音源) · [**车机歌词**](#车机歌词) · [**Google Drive 登录**](#google-drive-登录) · [**自行编译**](#自行编译)
 
 </div>
 
 ---
 
-<div align="center">
+## 下载
 
-<h1><a id="download"></a>Download</h1>
+**正式版（推荐）**：[ReBitChord.apk](https://github.com/yueren141/ReBitChord/releases/latest/download/ReBitChord.apk)（arm64-v8a，包名 `com.music.bitchord`）
 
-<a href="https://github.com/kushagrasinghx/BitChord/releases" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
+所有版本签名一致，新版本可直接覆盖安装，无需卸载旧版。侧载需在系统里允许「安装未知应用」。
 
-Grab the latest signed APK from the [Releases](https://github.com/kushagrasinghx/BitChord/releases) page. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
+## 改了什么
 
+相对上游 BitChord 的全部改动：
 
-</div>
+| 补丁 | 说明 |
+|------|------|
+| **模块音源参与搜索** | 插件（QuickJS 自定义模块）音源的结果现在会出现在搜索标签页，上游只认内置插件源 |
+| **明文 HTTP 直链自动升级** | 自定义音源返回的 `http://` 直链按白名单（126.net / kugou / kuwo / qq.com 等）自动升级为 `https://`，解决 Android 9+ 禁明文导致无法播放 |
+| **车机歌词协议** | 向 MediaSession 写入 ICCOA Carlink（UCOA）歌词键（`ucar.media.metadata.LYRICS_WHOLE / LINE / STATUS` 及 `android.media.metadata.LYRIC`），投屏到车机时尝试驱动歌词模式 |
+| **悬浮歌词** | 系统级悬浮歌词气泡，可拖动、位置记忆；配合车机「镜像投屏」即可在车上看歌词（车机未适配包名时的通用方案） |
+| **CI 固定签名** | GitHub Actions 构建统一使用仓库 secrets 中的 keystore，签名固定可覆盖安装；不再上传 Wear OS / TV 产物 |
+
+各版本改动细节见 [Releases](https://github.com/yueren141/ReBitChord/releases)。
+
+## 接入星海音源
+
+配套了一个由洛雪「星海音乐源」转换来的 BitChord 模块音源（网易云曲库，含无损、带封面）：
+
+1. 打开 ReBitChord → **插件** → **添加插件**
+2. 粘贴音源索引地址：
+
+   ```
+   https://raw.githubusercontent.com/yueren141/bitchord-xinghai-source/main/index.json
+   ```
+
+3. 启用后，在搜索页即可直接搜出星海源的歌曲（含封面），点击即播
+4. 音源更新：在插件列表里停用再启用即会重新拉取索引
+
+音源仓库：[yueren141/bitchord-xinghai-source](https://github.com/yueren141/bitchord-xinghai-source)
+
+## 车机歌词
+
+车机端歌词有三条路线，按推荐程度排序：
+
+1. **悬浮歌词 + 镜像投屏（推荐，通用）**
+   - 设置 → 歌词分组 → 打开「悬浮歌词」→ 首次使用按提示授权悬浮窗权限
+   - 播放音乐后悬浮气泡显示当前歌词行（无歌词时显示「歌名—歌手」），可拖动到任意位置
+   - 车机 Carlink 选择「镜像投屏」，手机画面投到车机即可
+2. **Carlink 歌词协议**：App 已按 ICCOA Carlink 协议写入歌词键，若车机后续放开包名门禁即可直接生效
+3. **包名伪装试验**：`carlink-trial` 分支可把包名伪装成车机白名单内的音乐 App（咪咕/QQ 音乐/酷狗/网易云/小米音乐）。实测车机各歌词适配器均走私有通道，伪装包名无法注入歌词，此路线已验证不通，试验包不再发布
+
+## Google Drive 登录
+
+报 `DEVELOPER_ERROR` 是因为 Google 登录按「包名 + 签名 SHA1」匹配 OAuth 客户端，需要在 Google Cloud Console 注册一次：
+
+1. 打开 [console.cloud.google.com](https://console.cloud.google.com)，选择（或新建）项目
+2. 「API 和服务 → 库」搜索 **Google Drive API** 并启用
+3. 「OAuth 同意屏幕」选 External，测试用户加上自己的 Gmail
+4. 「凭据 → 创建凭据 → OAuth 客户端 ID」，类型选 **Android 应用**：
+   - 软件包名称：`com.music.bitchord`
+   - SHA-1 证书指纹：`EE:FF:65:E4:A5:C1:C2:9A:96:0F:D6:FD:7E:E7:82:4E:0A:1D:C4:05`
+5. 手机上重新登录 Google Drive 即可（失败后建议等 1～2 分钟再试，Google 有匹配缓存）
+
+Android 类型客户端注册时 Google 不校验包名所有权，登录时只按调用方包名 + 签名匹配。
+
+## 自行编译
+
+仓库自带 GitHub Actions（`.github/workflows/android.yml`），push 到 `main` 或手动触发即自动出签名 APK（产物含 arm64-v8a / armeabi-v7a / universal / x86_64）。本地编译：
+
+```bash
+# 需在 keystore.properties 配置签名（或留空走 unsigned fallback）
+./gradlew assembleProdRelease
+```
+
+签名密钥指纹（所有发布版本一致）：
+
+- SHA-1：`EE:FF:65:E4:A5:C1:C2:9A:96:0F:D6:FD:7E:E7:82:4E:0A:1D:C4:05`
+- SHA-256：`C1:EF:0D:16:C7:47:8C:00:5E:87:0A:ED:C1:9E:A9:99:29:D2:F5:FB:C0:C3:F5:54:54:9A:CD:BD:F8:43:02:BB`
+
+## 免责声明
+
+本项目为个人学习用途的 BitChord 定制分支，与上游 BitChord 及其相关方无关。配套音源模块仅供学习研究，请支持正版音乐。使用本项目产生的一切后果由使用者自行承担。
+
+## 致谢
+
+- [kushagrasinghx/BitChord](https://github.com/kushagrasinghx/BitChord) — 上游项目
+- [星海音乐源](https://yy.kxwa.top/lx/xinghai-music-sourcev3.2.23.js) — 音源脚本原作者
 
 ---
 
-<div align="center">
+## 许可证
 
-<h1><a id="contributing"></a>Contributing</h1>
-
-We welcome contributions to BitChord! Please review our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting a Pull Request.
-
-[**Contributing Guide**](CONTRIBUTING.md) · [**Code of Conduct**](CODE_OF_CONDUCT.md) · [**Maintainers**](MAINTAINERS.md) · [**Additional Docs**](ADDITIONAL.md)
-
-### Thanks to all contributors ❤
-
-<a href="https://github.com/kushagrasinghx/BitChord/graphs/contributors">
-  <img src="https://raw.githubusercontent.com/kushagrasinghx/BitChord/contributors/contributors.svg" />
-</a>
-
-</div>
-
----
-
-<div align="center">
-
-<h1><a id="support"></a>Support</h1>
-
-BitChord is free and always will be — if it's earned a spot in your rotation, you can chip in here:
-
-<a href="https://ko-fi.com/kushagrasinghx" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/kofi-singular-alt/cozy.svg" alt="Support me on Ko-fi" height="55"/></a>
-<a href="https://paypal.me/kuxhagrasingh" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/paypal-plural/cozy.svg" alt="Support us on PayPal" height="55"/></a>
-
-<br/>
-<img src="upi_support.jpg" alt="UPI Support" width="250" />
-
-</div>
-
----
-
-<div align="center">
-
-<h1><a id="disclaimer"></a>Disclaimer & Legal Notice</h1>
-
-BitChord is an independent, community-driven third-party audio player and client. It is **not** associated with Google LLC, YouTube Music, Deezer, Telegram, or any of their parent companies.
-
-* **No Media Hosting:** BitChord does not host, upload, or store copyrighted music files. It operates strictly as an interface to scan local device storage or stream media directly from public, public-facing, or user-authenticated APIs.
-* **Fair Use & API Usage:** This software is created solely for personal research, educational, and fair-use purposes. The user is entirely responsible for ensuring their usage aligns with their local copyright laws and YouTube Terms of Service.
-* **No Ad-Blocking Guarantee:** While BitChord focuses on providing a clean listening environment, it does not guarantee permanent bypasses or modifications to commercial third-party platform conditions.
-* **Copyleft:** BitChord is free software under the GPLv3. The license does not let anyone forbid others from selling or redistributing copies, but any distribution must come with the Corresponding Source under the same license.
-
-</div>
-
----
-
-<div align="center">
-
-<h1><a id="license"></a>License</h1>
-
-This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
-
-</div>
+本项目沿用上游的 **GNU General Public License v3.0 (GPLv3)**，详见 [LICENSE](LICENSE)。
