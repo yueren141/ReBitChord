@@ -18,7 +18,7 @@
 
 ## 下载
 
-**正式版（推荐）**：[ReBitChord.apk](https://github.com/yueren141/ReBitChord/releases/latest/download/ReBitChord.apk)（arm64-v8a，包名 `com.music.bitchord`）
+**正式版（推荐）**：[ReBitChord.apk](https://github.com/yueren141/ReBitChord/releases/latest/download/ReBitChord.apk)（arm64-v8a，包名 `com.tencent.qqmusic`，应用名 ReBitChord QQ）
 
 所有版本签名一致，新版本可直接覆盖安装，无需卸载旧版。侧载需在系统里允许「安装未知应用」。
 
@@ -61,7 +61,7 @@
    - 播放音乐后悬浮气泡显示当前歌词行（无歌词时显示「歌名—歌手」），可拖动到任意位置
    - 车机 Carlink 选择「镜像投屏」，手机画面投到车机即可
 2. **Carlink 歌词协议**：App 已按 ICCOA Carlink 协议写入歌词键，若车机后续放开包名门禁即可直接生效
-3. **包名伪装试验**：`carlink-trial` 分支可把包名伪装成车机白名单内的音乐 App（咪咕/QQ 音乐/酷狗/网易云/小米音乐）。实测车机各歌词适配器均走私有通道，伪装包名无法注入歌词，此路线已验证不通，试验包不再发布
+3. **包名伪装（已并入正式包）**：正式包伪装为 `com.tencent.qqmusic`（QQ 音乐），命中车机 Carlink 媒体适配器白名单。注意与手机上的真实 QQ 音乐互斥（同包名不能共存），与官方 BitChord（`com.music.bitchord`）则可并存
 
 ## Google Drive 登录
 
@@ -71,7 +71,7 @@
 2. 「API 和服务 → 库」搜索 **Google Drive API** 并启用
 3. 「OAuth 同意屏幕」选 External，测试用户加上自己的 Gmail
 4. 「凭据 → 创建凭据 → OAuth 客户端 ID」，类型选 **Android 应用**：
-   - 软件包名称：`com.music.bitchord`
+   - 软件包名称：`com.tencent.qqmusic`
    - SHA-1 证书指纹：`EE:FF:65:E4:A5:C1:C2:9A:96:0F:D6:FD:7E:E7:82:4E:0A:1D:C4:05`
 5. 手机上重新登录 Google Drive 即可（失败后建议等 1～2 分钟再试，Google 有匹配缓存）
 

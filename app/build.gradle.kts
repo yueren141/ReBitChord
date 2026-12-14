@@ -149,7 +149,15 @@ android {
         }
         create("prod") {
             dimension = "env"
-            // Matches defaultConfig — this is the package already shipped/installed.
+            // [QQ-SPOOF] Ride com.tencent.qqmusic so the car head unit's
+            // Carlink media adapter whitelist selects its QQ Music adapter
+            // (the adapter switches on packageName; com.music.bitchord is
+            // unknown and gets "该音源应用暂未适配"). The label is cosmetic —
+            // only the package name matters for the whitelist. Mutually
+            // exclusive with a real QQ Music install on the same device.
+            // Google Drive OAuth must be registered for this package name.
+            applicationId = "com.tencent.qqmusic"
+            resValue("string", "app_name", "ReBitChord QQ")
         }
     }
 
