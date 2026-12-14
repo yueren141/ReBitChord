@@ -2066,7 +2066,8 @@ class PlaybackService : MediaLibraryService() {
         cast = speakers,
         onShuffleRequest = ::toggleShuffleFromSession,
         getCarLyricExtras = ::carLyricExtras,
-    ) { lastPublishedSubtitle }
+        getSubtitle = { lastPublishedSubtitle },
+    )
 
     /**
      * Moves the controller-visible facade to the new deck. MediaSession keeps
