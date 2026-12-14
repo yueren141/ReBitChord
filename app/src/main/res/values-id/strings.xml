@@ -1590,4 +1590,7 @@
     <string name="replay_year_summary_minutes">Menit didengarkan</string>
     <string name="replay_year_mute">Bisukan cerita</string>
     <string name="replay_year_unmute">Bunyikan cerita</string>
+    <string name="floating_lyrics">Lirik mengambang</string>
+    <string name="floating_lyrics_subtitle">Menampilkan gelembung lirik di atas layar mana pun — cerminkan ponsel ke layar mobil untuk melihat lirik di sana. Seret gelembung untuk memindahkannya.</string>
+    <string name="floating_lyrics_permission_toast">Izinkan dulu «Tampilkan di atas aplikasi lain» untuk ReBitChord, lalu nyalakan lagi.</string>
 </resources>

@@ -1596,4 +1596,7 @@
     <string name="replay_year_summary_minutes">Minutos escuchados</string>
     <string name="replay_year_mute">Silenciar la historia</string>
     <string name="replay_year_unmute">Activar el sonido de la historia</string>
+    <string name="floating_lyrics">Letras flotantes</string>
+    <string name="floating_lyrics_subtitle">Muestra una burbuja de letra sobre cualquier pantalla: refleja el móvil en la pantalla del coche para ver la letra allí. Arrastra la burbuja para moverla.</string>
+    <string name="floating_lyrics_permission_toast">Permite primero «Mostrar sobre otras aplicaciones» para ReBitChord y vuelve a activarlo.</string>
 </resources>

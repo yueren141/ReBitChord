@@ -1619,4 +1619,7 @@
     <string name="replay_year_summary_minutes">Gehörte Minuten</string>
     <string name="replay_year_mute">Story stummschalten</string>
     <string name="replay_year_unmute">Story-Ton einschalten</string>
+    <string name="floating_lyrics">Floating Lyrics</string>
+    <string name="floating_lyrics_subtitle">Zeigt eine Lyrics-Blase über jedem Bildschirm — spiegle das Handy auf den Autobildschirm, um dort die Lyrics zu sehen. Ziehe die Blase, um sie zu verschieben.</string>
+    <string name="floating_lyrics_permission_toast">Erlaube zuerst „Über anderen Apps anzeigen“ für ReBitChord und schalte es dann erneut ein.</string>
 </resources>

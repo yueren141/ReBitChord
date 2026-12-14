@@ -1530,4 +1530,7 @@
     <string name="replay_year_summary_minutes">Số phút đã nghe</string>
     <string name="replay_year_mute">Tắt tiếng câu chuyện</string>
     <string name="replay_year_unmute">Bật tiếng câu chuyện</string>
+    <string name="floating_lyrics">Lời bài hát nổi</string>
+    <string name="floating_lyrics_subtitle">Hiển thị bong bóng lời bài hát trên mọi màn hình — chiếu màn hình điện thoại lên màn hình ô tô để xem lời bài hát. Kéo bong bóng để di chuyển.</string>
+    <string name="floating_lyrics_permission_toast">Trước tiên hãy cho phép ReBitChord «Hiển thị trên ứng dụng khác», rồi bật lại.</string>
 </resources>

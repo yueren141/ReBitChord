@@ -1663,4 +1663,7 @@
     <string name="replay_year_summary_minutes">Минут прослушано</string>
     <string name="replay_year_mute">Выключить звук истории</string>
     <string name="replay_year_unmute">Включить звук истории</string>
+    <string name="floating_lyrics">Плавающий текст песни</string>
+    <string name="floating_lyrics_subtitle">Показывает пузырь с текстом песни поверх любого экрана — отразите телефон на экран машины, чтобы видеть текст там. Перетащите пузырь, чтобы переместить его.</string>
+    <string name="floating_lyrics_permission_toast">Сначала разрешите ReBitChord «Поверх других приложений», затем включите снова.</string>
 </resources>

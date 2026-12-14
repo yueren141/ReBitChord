@@ -1596,4 +1596,7 @@
     <string name="replay_year_summary_minutes">จำนวนนาทีที่ฟัง</string>
     <string name="replay_year_mute">ปิดเสียงสตอรี่</string>
     <string name="replay_year_unmute">เปิดเสียงสตอรี่</string>
+    <string name="floating_lyrics">เนื้อเพลงลอย</string>
+    <string name="floating_lyrics_subtitle">แสดงบับเบิลเนื้อเพลงเหนือหน้าจอใดก็ได้ — มิเรอร์หน้าจอโทรศัพท์ไปที่จอในรถเพื่อดูเนื้อเพลงในรถ ลากบับเบิลเพื่อย้ายตำแหน่ง</string>
+    <string name="floating_lyrics_permission_toast">อนุญาตให้ ReBitChord แสดงทับแอปอื่นก่อน แล้วจึงเปิดสวิตช์นี้อีกครั้ง</string>
 </resources>

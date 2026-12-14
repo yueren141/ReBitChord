@@ -1033,7 +1033,13 @@ private fun BitChordApp(
         }
     }
     val toggleLikeOf: (Song) -> Unit = { song ->
-        if (song.localUri != null) OfflinePlaylists.toggleLike(song) else viewModel.toggleLike(song.videoId)
+        // 本地文件走 OfflinePlaylists；模块音源曲目（src: 键）带 row 调用，
+        // 让 LocalLikes 能存下歌名/封面；YouTube 曲目照旧走账号评分。
+        when {
+            song.localUri != null -> OfflinePlaylists.toggleLike(song)
+            viewModel.isSourceTrack(song.videoId) -> viewModel.toggleLike(song.videoId, song)
+            else -> viewModel.toggleLike(song.videoId)
+        }
     }
     // Which tracks are being held on YouTube's own upload, so the player's menu
     // offers the way back out of a revert rather than the revert again.
@@ -4677,6 +4683,9 @@ private fun BitChordApp(
                 song = song,
                 fromQueue = fromQueue,
                 signedIn = signedIn,
+                // [XINGHAI-PATCH] 模块音源曲目（src: 键）的喜欢存在本地
+                // LocalLikes，无需登录也显示喜欢行。
+                localLike = viewModel.isSourceTrack(song.videoId),
                 likeStatus = likeStatusOf(song),
                 onPlayNext = { playNext(song); songActions = null },
                 onAddToQueue = { addToQueue(song); songActions = null },
@@ -4711,7 +4720,7 @@ private fun BitChordApp(
                 // in place, and people often thumb a song and then queue it.
                 onToggleLike = { toggleLikeOf(song) },
                 onToggleDislike = {
-                    val previousStatus = viewModel.toggleDislike(song.videoId)
+                    val previousStatus = viewModel.toggleDislike(song.videoId, song)
                     if (
                         previousStatus != null &&
                         shouldSkipAfterDislike(

@@ -1,0 +1,76 @@
+name: Sync Upstream
+
+# [XINGHAI-PATCH] Weekly auto-sync from upstream kushagrasinghx/BitChord.
+# Merges upstream/main into the fork's main. A clean merge is pushed with
+# SYNC_TOKEN (a user PAT) so the push event itself triggers the Android
+# Release APK workflow — GITHUB_TOKEN pushes would not trigger it.
+# On conflict the merge is aborted and an issue is opened for manual work.
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # every Monday 03:00 UTC (11:00 Beijing)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+      with:
+        token: ${{ secrets.SYNC_TOKEN }}
+        fetch-depth: 0
+
+    - name: Configure git identity
+      run: |
+        git config user.name "rebitchord-sync-bot"
+        git config user.email "actions@noreply.github.com"
+
+    - name: Fetch upstream
+      run: |
+        git remote add upstream https://github.com/kushagrasinghx/BitChord.git
+        git fetch upstream main
+
+    - name: Check for new upstream commits
+      id: check
+      run: |
+        if [ -z "$(git rev-list HEAD..upstream/main)" ]; then
+          echo "new=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "new=true" >> "$GITHUB_OUTPUT"
+          echo "upstream new commits: $(git rev-list --count HEAD..upstream/main)"
+        fi
+
+    - name: Merge upstream/main
+      id: merge
+      if: steps.check.outputs.new == 'true'
+      run: |
+        if git merge --no-edit upstream/main; then
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+        else
+          git merge --abort
+          echo "merged=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Push merged main (triggers Android build)
+      if: steps.merge.outputs.merged == 'true'
+      run: git push origin main
+
+    - name: Open issue on merge conflict
+      if: steps.merge.outputs.merged == 'false'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        TITLE="上游同步冲突，需要手动处理"
+        if gh issue list --state open --search "$TITLE in:title" | grep -q "$TITLE"; then
+          echo "conflict issue already open, skipping"
+          exit 0
+        fi
+        gh issue create \
+          --title "$TITLE" \
+          --body "每周自动同步检测到上游 kushagrasinghx/BitChord 的更新与本仓库补丁冲突（涉及文件见上游最新提交）。处理方式：本地 \`git remote add upstream https://github.com/kushagrasinghx/BitChord.git && git fetch upstream main && git merge upstream/main\`，逐个解决冲突后推送，CI 会自动重编译。"

@@ -1619,4 +1619,7 @@
     <string name="replay_year_summary_minutes">सुने गए मिनट</string>
     <string name="replay_year_mute">स्टोरी म्यूट करें</string>
     <string name="replay_year_unmute">स्टोरी अनम्यूट करें</string>
+    <string name="floating_lyrics">फ़्लोटिंग लिरिक्स</string>
+    <string name="floating_lyrics_subtitle">किसी भी स्क्रीन के ऊपर लिरिक्स बबल दिखाता है — गाड़ी में लिरिक्स देखने के लिए फ़ोन को गाड़ी की स्क्रीन पर मिरर करें। बबल को खींचकर हिलाएँ।</string>
+    <string name="floating_lyrics_permission_toast">पहले ReBitChord के लिए «दूसरे ऐप्स के ऊपर दिखाएँ» की अनुमति दें, फिर इसे दोबारा चालू करें।</string>
 </resources>

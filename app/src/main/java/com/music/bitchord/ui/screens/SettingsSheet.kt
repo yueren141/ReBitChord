@@ -236,6 +236,8 @@ fun SettingsScreen(
     val metered by AppSettings.meteredConnection.collectAsStateWithLifecycle()
     val crossfade by AppSettings.crossfadeSeconds.collectAsStateWithLifecycle()
     val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+    // [REBITCHORD-PATCH] 桌面悬浮歌词开关
+    val floatingLyrics by AppSettings.floatingLyricsEnabled.collectAsStateWithLifecycle()
     val automixModels by AutomixModels.state.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
@@ -1430,6 +1432,23 @@ fun SettingsScreen(
                         onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
                     )
                 }
+                // [REBITCHORD-PATCH] 桌面悬浮歌词：车联歌词卡片按包名放行，
+                // 这条是唯一不依赖车厂适配的路——气泡随镜像模式投到车机。
+                val floatingLyricsTitle = stringResource(R.string.floating_lyrics)
+                row(floatingLyricsTitle, "lyrics", "floating", "overlay", "bubble", "carlink", "desktop") {
+                    SettingsRow(
+                        icon = SfIcons.MusicNote,
+                        title = floatingLyricsTitle,
+                        subtitle = stringResource(R.string.floating_lyrics_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = floatingLyrics,
+                                onCheckedChange = { on -> setFloatingLyrics(context, on) },
+                            )
+                        },
+                        onClick = { setFloatingLyrics(context, !floatingLyrics) },
+                    )
+                }
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
                 row(lyricsSourcesTitle, "lyrics", "lrclib") {
                     SettingsRow(
@@ -2319,6 +2338,23 @@ internal fun openEqualizer(context: Context, sessionId: Int) {
     runCatching { context.startActivity(intent) }.onFailure {
         Toast.makeText(context, context.getString(R.string.no_equalizer), Toast.LENGTH_SHORT).show()
     }
+}
+
+/**
+ * [REBITCHORD-PATCH] 悬浮歌词开关的落点：未授予「显示在其他应用上层」时先
+ * 跳系统授权页并提示，不落开关——避免开关显示为开、气泡却永远不出现。
+ */
+internal fun setFloatingLyrics(context: Context, on: Boolean) {
+    if (on && !Settings.canDrawOverlays(context)) {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${context.packageName}"),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+        Toast.makeText(context, context.getString(R.string.floating_lyrics_permission_toast), Toast.LENGTH_LONG).show()
+        return
+    }
+    AppSettings.setFloatingLyricsEnabled(on)
 }
 
 /** Above this, the cache limit slider's subtitle warns rather than reassures. */
