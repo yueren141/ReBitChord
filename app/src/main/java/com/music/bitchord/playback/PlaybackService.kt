@@ -980,6 +980,14 @@ class PlaybackService : MediaLibraryService() {
     private var lastPublishedSubtitle: String? = null
     private var lyricsTickerJob: Job? = null
 
+    // [REBITCHORD-PATCH] ICCOA Carlink 歌词协议状态。updateLyricSubtitle 的
+    // 500ms tick 负责写入，SessionPlayer 组装框架 MediaSession 广播元数据时读取。
+    // 车联适配器（com.miui.carlink 的 pa.*）按这些键在车机媒体卡片里逐行渲染
+    // 歌词。无同步歌词时两者为 null，车机行为与从前一致（提示未适配）。
+    private var carLyricsWholeLrc: String? = null
+    private var carLyricsCurrentLine: String? = null
+    private var carLyricsLrcCache: Pair<List<LyricLine>, String>? = null
+
     /**
      * Everything the service books against the player it is currently on.
      *
@@ -2057,6 +2065,7 @@ class PlaybackService : MediaLibraryService() {
         lockedTransport = { playing -> partySync?.onLockedTransport(playing) == true },
         cast = speakers,
         onShuffleRequest = ::toggleShuffleFromSession,
+        getCarLyricExtras = ::carLyricExtras,
     ) { lastPublishedSubtitle }
 
     /**
@@ -8838,7 +8847,27 @@ class PlaybackService : MediaLibraryService() {
             currentSong.artist
         }
 
-        if (subtitleText != lastPublishedSubtitle) {
+        // [REBITCHORD-PATCH] 与 tick 同步维护车机歌词状态。发布触发条件在原有
+        // 字幕变化之外加上歌词行变化：行与行之间的空隙里字幕回落到歌手名不变，
+        // 但车机端 LYRICS_STATUS 需要 1→0 的翻转才能停住滚动。
+        val previousCarLine = carLyricsCurrentLine
+        if (lines != null && lines.isNotEmpty() && AppSettings.syncedLyrics.value) {
+            carLyricsWholeLrc = wholeLrcOf(lines)
+            val idx = lines.indexOfLast { it.timeMs <= pos }
+            val currentLine = lines.getOrNull(idx)
+            carLyricsCurrentLine =
+                if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank()) {
+                    currentLine.text
+                } else {
+                    null
+                }
+        } else {
+            carLyricsWholeLrc = null
+            carLyricsCurrentLine = null
+        }
+        val carLineChanged = previousCarLine != carLyricsCurrentLine
+
+        if (subtitleText != lastPublishedSubtitle || carLineChanged) {
             lastPublishedSubtitle = subtitleText
             // buildUpon() off the metadata that's already playing, not a fresh
             // Builder() — a synced lyric line can advance every second or two,
@@ -8853,6 +8882,41 @@ class PlaybackService : MediaLibraryService() {
                 .buildUpon()
                 .setSubtitle(subtitleText)
                 .build()
+        }
+    }
+
+    /** [REBITCHORD-PATCH] 把解析过的歌词行序列化回整首 LRC，供车机整曲歌词键使用。 */
+    private fun wholeLrcOf(lines: List<LyricLine>): String {
+        carLyricsLrcCache?.let { (cached, lrc) -> if (cached === lines) return lrc }
+        val lrc = lines.asSequence()
+            .filter { !it.isGap && it.text.isNotBlank() }
+            .joinToString("\n") { line ->
+                val totalSec = line.timeMs / 1000
+                "[%02d:%02d.%02d]%s".format(
+                    totalSec / 60,
+                    totalSec % 60,
+                    (line.timeMs % 1000) / 10,
+                    line.text,
+                )
+            }
+        carLyricsLrcCache = lines to lrc
+        return lrc
+    }
+
+    /**
+     * [REBITCHORD-PATCH] 车联歌词 extras：ICCOA 媒体适配器读取的键。无同步歌词
+     * 时返回 null——extras 里不放键，车机沿用"未适配"的原有表现。框架层转换
+     * （LegacyConversions.convertToMediaMetadataCompat）把 extras 里的 String
+     * 写成 putText、Number 写成 putLong，与车联的读取方式一致。
+     */
+    private fun carLyricExtras(): Bundle? {
+        val whole = carLyricsWholeLrc ?: return null
+        val line = carLyricsCurrentLine
+        return Bundle().apply {
+            putString(CAR_KEY_LYRICS_WHOLE, whole)
+            putString(CAR_KEY_LYRICS_LINE, line.orEmpty())
+            putLong(CAR_KEY_LYRICS_STATUS, if (line.isNullOrBlank()) 0L else 1L)
+            line?.takeIf { it.isNotBlank() }?.let { putString(CAR_KEY_LYRIC_COMPAT, it) }
         }
     }
 
@@ -8906,6 +8970,8 @@ class PlaybackService : MediaLibraryService() {
         /** Flips the app's own shuffle — the queue edit in [QueueShuffle]. */
         private val onShuffleRequest: () -> Unit,
         private val getSubtitle: () -> String?,
+        /** [REBITCHORD-PATCH] 车联歌词 extras（见 [PlaybackService.carLyricExtras]），无歌词时为 null。 */
+        private val getCarLyricExtras: () -> Bundle?,
     ) : ForwardingPlayer(player), CastSink {
 
         // The listeners registered through this wrapper, kept so the receiver's
@@ -9429,11 +9495,20 @@ class PlaybackService : MediaLibraryService() {
 
         override fun getMediaMetadata(): MediaMetadata {
             val base = wrappedPlayer.mediaMetadata
+            // [REBITCHORD-PATCH] 把车联歌词 extras 合并进会话元数据。框架层每次
+            // playerInfo 变化都会经 updateMetadataIfChanged 读到这里，而
+            // updateLyricSubtitle 的发布触发保证每换一行歌词就广播一次新元数据，
+            // 车机 LrcView 因此逐行跟进。extras 按内容比较，行未变时不会重复广播。
+            val carried = getCarLyricExtras()?.let { car ->
+                base.buildUpon()
+                    .setExtras(Bundle(base.extras ?: Bundle()).apply { putAll(car) })
+                    .build()
+            } ?: base
             val subtitle = getSubtitle()
             return if (!subtitle.isNullOrBlank()) {
-                base.buildUpon().setSubtitle(subtitle).build()
+                carried.buildUpon().setSubtitle(subtitle).build()
             } else {
-                base
+                carried
             }
         }
 
@@ -10512,6 +10587,13 @@ class PlaybackService : MediaLibraryService() {
             .build()
 
     private companion object {
+        // [REBITCHORD-PATCH] ICCOA Carlink 歌词协议键（见车载互联研究文档）：
+        // 车联按包名命中媒体适配器后，从框架 MediaMetadataCompat 读这些键在
+        // 车机媒体卡片渲染歌词。
+        const val CAR_KEY_LYRICS_WHOLE = "ucar.media.metadata.LYRICS_WHOLE"
+        const val CAR_KEY_LYRICS_LINE = "ucar.media.metadata.LYRICS_LINE"
+        const val CAR_KEY_LYRICS_STATUS = "ucar.media.metadata.LYRICS_STATUS"
+        const val CAR_KEY_LYRIC_COMPAT = "android.media.metadata.LYRIC"
         const val MEDIA_ROOT_ID = "root"
         const val MEDIA_RECENTS_ID = "recents"
         const val MEDIA_QUICK_PICKS_ID = "quick_picks"
