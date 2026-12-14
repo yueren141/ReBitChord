@@ -14,6 +14,7 @@ import com.music.bitchord.auth.adjacentProfile
 import com.music.bitchord.data.AppUpdateChecker
 import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.LikeState
+import com.music.bitchord.data.LocalLikes
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.TopPicks
 import com.music.bitchord.data.AppleArtistPhotos
@@ -704,17 +705,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * them ([likeStatuses]) means a tap shows immediately without the library
      * having to be re-fetched, and a later refresh can't undo it.
      */
-    /** Every rating known for this account: the library's, then this session's. */
+    /** Every rating known for this account: the library's, then this session's, then local likes'. */
     val likeStatuses: StateFlow<Map<String, LikeStatus>> =
-        combine(_library, LikeState.overrides) { library, overrides ->
+        combine(_library, LikeState.overrides, LocalLikes.statuses) { library, overrides, local ->
             val liked = (library as? UiState.Success)?.data?.likedSongs
                 ?.associate { it.videoId to LikeStatus.LIKE }
                 .orEmpty()
-            liked + overrides
+            // Source-backed tracks keep their likes in [LocalLikes]; the maps
+            // never collide (a source key can't be a YouTube video id).
+            liked + overrides + local
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     fun likeStatusOf(videoId: String): LikeStatus =
         likeStatuses.value[videoId] ?: LikeStatus.INDIFFERENT
+
+    /** True when [videoId] belongs to a pluggable-source track, not YouTube. */
+    fun isSourceTrack(videoId: String): Boolean =
+        SourceRegistry.parseTrackKey(videoId) != null
 
     /**
      * Sets (or clears) the thumbs rating on [videoId].
@@ -724,7 +731,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * on a round trip before the heart fills reads as the tap not having
      * registered, and people tap again.
      */
-    fun setLike(videoId: String, status: LikeStatus) {
+    fun setLike(videoId: String, status: LikeStatus, song: Song? = null) {
+        // [XINGHAI-PATCH] 模块音源（如星海源）的曲目没有 YouTube videoId，
+        // rate 无从谈起，也不该要求登录 Google。它们的喜欢落在 LocalLikes
+        // 持久化存储里，媒体库的 Liked Music 区在 fetchLibrary 时合并展示。
+        if (SourceRegistry.parseTrackKey(videoId) != null) {
+            val previous = LocalLikes.statusOf(videoId) ?: LikeStatus.INDIFFERENT
+            if (previous == status) return
+            LocalLikes.set(videoId, status, song)
+            if (status != LikeStatus.LIKE) dropFromLikedLists(videoId)
+            return
+        }
         if (!requireSignIn()) return
         val previous = likeStatusOf(videoId)
         if (previous == status) return
@@ -805,14 +822,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The heart: liked becomes neutral, anything else becomes liked. */
-    fun toggleLike(videoId: String) = setLike(
+    fun toggleLike(videoId: String, song: Song? = null) = setLike(
         videoId,
         if (likeStatusOf(videoId) == LikeStatus.LIKE) LikeStatus.INDIFFERENT else LikeStatus.LIKE,
+        song,
     )
 
     /** As [toggleLike], for the thumb-down. */
-    fun toggleDislike(videoId: String): LikeStatus? {
-        if (!requireSignIn()) return null
+    fun toggleDislike(videoId: String, song: Song? = null): LikeStatus? {
         val previous = likeStatusOf(videoId)
         setLike(
             videoId,
@@ -821,6 +838,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 LikeStatus.DISLIKE
             },
+            song,
         )
         return previous
     }
@@ -1597,6 +1615,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // Resume or roll back an account switch that died mid-flight.
         recoverPendingAccountTransition()
         viewModelScope.launch {
+            // [XINGHAI-PATCH] 模块源本地喜欢增删时，同步进当前已加载的
+            // 媒体库 Liked Music 列表，让爱心与列表不用等一次刷新才对齐。
+            LocalLikes.statuses.drop(1).collect {
+                val library = _library.value as? UiState.Success ?: return@collect
+                val localLiked = LocalLikes.likedSongs.value
+                _library.value = UiState.Success(
+                    library.data.copy(
+                        likedSongs = localLiked + library.data.likedSongs.filterNot { song ->
+                            SourceRegistry.parseTrackKey(song.videoId) != null
+                        },
+                    ),
+                )
+            }
+        }
+        viewModelScope.launch {
             // drop(1): the current value is just the count so far, not a play.
             PlaybackTracker.registeredPlays.drop(1).collect { homeStale = true }
         }
@@ -2096,8 +2129,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // this ViewModel's scope, so it is cancelled with the screen and
                 // a liked track past the first page still reads as liked.
                 page.likedContinuation?.let { token -> syncLikedMusic(identity, token) }
-                if (page.isEmpty) UiState.Error(text(R.string.library_empty))
-                else UiState.Success(page.copy(likedContinuation = null))
+                if (page.isEmpty && LocalLikes.likedSongs.value.isEmpty()) {
+                    UiState.Error(text(R.string.library_empty))
+                } else {
+                    // [XINGHAI-PATCH] 把模块音源曲目的本地喜欢并进 Liked Music
+                    // 列表（页内 row 带 src: 键，点播直接走对应音源）。
+                    val localLiked = LocalLikes.likedSongs.value
+                    UiState.Success(page.copy(
+                        likedContinuation = null,
+                        likedSongs = localLiked + page.likedSongs.filterNot {
+                            SourceRegistry.parseTrackKey(it.videoId) != null
+                        },
+                    ))
+                }
             },
             onFailure = { UiState.Error(it.friendly()) },
         )

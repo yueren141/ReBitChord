@@ -128,6 +128,7 @@ import java.util.concurrent.atomic.AtomicLong
 import com.music.bitchord.data.Http
 import com.music.bitchord.auth.SignedIn
 import com.music.bitchord.data.LikeState
+import com.music.bitchord.data.LocalLikes
 import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.discord.DiscordRPC
@@ -1519,6 +1520,13 @@ class PlaybackService : MediaLibraryService() {
                     publishWidgetState()
                 }
         }
+        // [REBITCHORD-PATCH] 模块源曲目本地喜欢变化时同步通知/小组件爱心。
+        scope.launch {
+            LocalLikes.statuses.collectLatest {
+                refreshCustomLayouts()
+                publishWidgetState()
+            }
+        }
         // A device file's heart, liked from the app, the notification or a widget.
         scope.launch {
             OfflinePlaylists.liked
@@ -2307,17 +2315,32 @@ class PlaybackService : MediaLibraryService() {
      * device's own Liked playlist instead (see [OfflinePlaylists]).
      */
     private fun canLike(item: MediaItem?): Boolean =
-        item != null && (item.toSong().localUri != null || SignedIn.state(this).value)
+        item != null && (
+            item.toSong().localUri != null ||
+                // [XINGHAI-PATCH] 模块音源曲目喜欢落在 LocalLikes，无需登录。
+                SourceRegistry.parseTrackKey(item.toSong().videoId) != null ||
+                SignedIn.state(this).value
+            )
 
-    /** Whether [item] is liked, by whichever of the two records owns it. */
+    /** Whether [item] is liked, by whichever of the records owns it. */
     private fun isLiked(item: MediaItem?): Boolean {
         val song = item?.toSong() ?: return false
-        return if (song.localUri != null) {
-            OfflinePlaylists.isLiked(song)
-        } else {
-            LikeState.overrides.value[song.videoId] == LikeStatus.LIKE
+        return when {
+            song.localUri != null -> OfflinePlaylists.isLiked(song)
+            // [XINGHAI-PATCH] 模块音源曲目喜欢存在 LocalLikes。
+            SourceRegistry.parseTrackKey(song.videoId) != null ->
+                LocalLikes.statusOf(song.videoId) == LikeStatus.LIKE
+            else -> LikeState.overrides.value[song.videoId] == LikeStatus.LIKE
         }
     }
+
+    /** The current rating for [videoId], from whichever store owns that id. */
+    private fun likeStatusNow(videoId: String): LikeStatus =
+        if (SourceRegistry.parseTrackKey(videoId) != null) {
+            LocalLikes.statusOf(videoId) ?: LikeStatus.INDIFFERENT
+        } else {
+            LikeState.overrides.value[videoId] ?: LikeStatus.INDIFFERENT
+        }
 
     /** Favorite and Shuffle: the only actions shown on the phone notification. */
     private fun notificationButtons(): List<CommandButton> {
@@ -4183,11 +4206,20 @@ class PlaybackService : MediaLibraryService() {
 
     private fun toggleFavoriteFromNotification(videoId: String) {
         favoriteActionJob?.cancel()
-        val previous = LikeState.overrides.value[videoId] ?: LikeStatus.INDIFFERENT
+        val previous = likeStatusNow(videoId)
         val target = if (previous == LikeStatus.LIKE) {
             LikeStatus.INDIFFERENT
         } else {
             LikeStatus.LIKE
+        }
+
+        // [XINGHAI-PATCH] 模块音源曲目（src: 键）没有 YouTube videoId，
+        // 喜欢直接落在 LocalLikes 持久化存储里，不走账号评分。
+        if (SourceRegistry.parseTrackKey(videoId) != null) {
+            LocalLikes.set(videoId, target, player?.currentMediaItem?.toSong())
+            refreshCustomLayouts()
+            publishWidgetState()
+            return
         }
 
         // Match the player UI: update both surfaces immediately, then reconcile
@@ -7060,6 +7092,7 @@ class PlaybackService : MediaLibraryService() {
         // it. Unknown is not "not liked", so keep what was last published for
         // this same track rather than emptying a heart that was right.
         val liked = (if (song.localUri != null) OfflinePlaylists.isLiked(song) else null)
+            ?: LocalLikes.statusOf(song.videoId)?.let { it == LikeStatus.LIKE }
             ?: LikeState.overrides.value[song.videoId]?.let { it == LikeStatus.LIKE }
             ?: MediaWidgetSnapshot.load(this).takeIf { it.mediaId == song.videoId }?.isLiked
             ?: false

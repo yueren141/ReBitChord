@@ -104,6 +104,12 @@ import java.util.Locale
 fun SongActionsMenu(
     song: Song,
     signedIn: Boolean,
+    /**
+     * [XINGHAI-PATCH] True when this song's like is stored locally
+     * ([com.music.bitchord.data.LocalLikes], pluggable-source tracks) rather
+     * than rated against the YouTube account — the like row shows signed out.
+     */
+    localLike: Boolean = false,
     likeStatus: LikeStatus,
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
@@ -208,7 +214,7 @@ fun SongActionsMenu(
         // group is empty doesn't end on a stray line.
         var drawnAny = false
         fun startsGroup(): Boolean = drawnAny.also { drawnAny = true }
-        val canRate = isOffline || signedIn
+        val canRate = isOffline || signedIn || localLike
         val shareAction = onShare?.takeIf { !isOffline }
 
         // Leads with the actions it is opened for most, as tiles: the rating
@@ -226,7 +232,7 @@ fun SongActionsMenu(
                 }
                 // No dislike for a device file: there is no recommendation
                 // feed on the device for one to steer.
-                if (signedIn && !isOffline) {
+                if ((signedIn || localLike) && !isOffline) {
                     IosMenuQuickAction(
                         icon = if (disliked) BrokenHeart.Fill else BrokenHeart.Outline,
                         label = stringResource(R.string.dislike),
