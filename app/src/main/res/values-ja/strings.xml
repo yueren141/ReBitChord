@@ -1591,4 +1591,7 @@
     <string name="replay_year_summary_minutes">再生時間（分）</string>
     <string name="replay_year_mute">ストーリーをミュート</string>
     <string name="replay_year_unmute">ストーリーのミュートを解除</string>
+    <string name="floating_lyrics">フローティング歌詞</string>
+    <string name="floating_lyrics_subtitle">どの画面の上にも歌詞バブルを表示します — 車内で歌詞を見るにはスマホ画面をミラーリングしてください。バブルをドラッグして移動できます。</string>
+    <string name="floating_lyrics_permission_toast">まず ReBitChord の「他のアプリの上に表示」を許可してから、もう一度オンにしてください。</string>
 </resources>

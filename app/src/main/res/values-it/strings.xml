@@ -1563,4 +1563,7 @@
     <string name="replay_year_summary_minutes">Minuti ascoltati</string>
     <string name="replay_year_mute">Disattiva l’audio della storia</string>
     <string name="replay_year_unmute">Riattiva l’audio della storia</string>
+    <string name="floating_lyrics">Testi flottanti</string>
+    <string name="floating_lyrics_subtitle">Mostra una bolla del testo sopra qualsiasi schermata — specchia il telefono sullo schermo dell'auto per vedere il testo lì. Trascina la bolla per spostarla.</string>
+    <string name="floating_lyrics_permission_toast">Consenti prima «Mostra sopra altre app» per ReBitChord, poi riattiva l'interruttore.</string>
 </resources>

@@ -1629,4 +1629,7 @@
     <string name="replay_year_summary_minutes">דקות האזנה</string>
     <string name="replay_year_mute">השתקת הסיפור</string>
     <string name="replay_year_unmute">ביטול השתקת הסיפור</string>
+    <string name="floating_lyrics">מילים צפות</string>
+    <string name="floating_lyrics_subtitle">מציג בועת מילים מעל כל מסך — שקף את הטלפון למסך המכונית כדי לראות שם מילים. גרור את הבועה כדי להזיז אותה.</string>
+    <string name="floating_lyrics_permission_toast">אפשר תחילה „הצגה מעל אפליקציות אחרות“ עבור ReBitChord ואז הפעל שוב.</string>
 </resources>

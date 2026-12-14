@@ -1576,4 +1576,7 @@
     <string name="replay_year_summary_minutes">Dinlenen dakika</string>
     <string name="replay_year_mute">Hikâyenin sesini kapat</string>
     <string name="replay_year_unmute">Hikâyenin sesini aç</string>
+    <string name="floating_lyrics">Kayan şarkı sözleri</string>
+    <string name="floating_lyrics_subtitle">Herhangi bir ekranın üzerinde şarkı sözü balonu gösterir — arabada sözleri görmek için telefonu arabanın ekranına yansıtın. Balonu sürükleyerek taşıyın.</string>
+    <string name="floating_lyrics_permission_toast">Önce ReBitChord için diğer uygulamaların üzerinde gösterme izni verin, sonra bu anahtarı yeniden açın.</string>
 </resources>

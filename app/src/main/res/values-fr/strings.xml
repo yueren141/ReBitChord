@@ -1625,4 +1625,7 @@
     <string name="replay_year_summary_minutes">Minutes écoutées</string>
     <string name="replay_year_mute">Couper le son de la story</string>
     <string name="replay_year_unmute">Réactiver le son de la story</string>
+    <string name="floating_lyrics">Paroles flottantes</string>
+    <string name="floating_lyrics_subtitle">Affiche une bulle de paroles au-dessus de n'importe quel écran — reflétez le téléphone sur l'écran de la voiture pour y voir les paroles. Faites glisser la bulle pour la déplacer.</string>
+    <string name="floating_lyrics_permission_toast">Autorisez d'abord « Afficher par-dessus les autres applications » pour ReBitChord, puis réactivez-le.</string>
 </resources>

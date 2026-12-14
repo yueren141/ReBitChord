@@ -1466,4 +1466,7 @@
     <string name="replay_year_summary_minutes">감상한 시간(분)</string>
     <string name="replay_year_mute">스토리 음소거</string>
     <string name="replay_year_unmute">스토리 음소거 해제</string>
+    <string name="floating_lyrics">플로팅 가사</string>
+    <string name="floating_lyrics_subtitle">어떤 화면 위에든 가사 버블을 표시합니다 — 자동차 화면에 휴대전화를 미러링하면 차 안에서도 가사를 볼 수 있어요. 버블을 드래그해 옮기세요.</string>
+    <string name="floating_lyrics_permission_toast">먼저 ReBitChord의 «다른 앱 위에 표시»를 허용한 뒤 다시 켜세요.</string>
 </resources>

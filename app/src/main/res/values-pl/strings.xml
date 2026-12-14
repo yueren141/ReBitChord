@@ -1671,4 +1671,7 @@
     <string name="replay_year_summary_minutes">Przesłuchane minuty</string>
     <string name="replay_year_mute">Wycisz historię</string>
     <string name="replay_year_unmute">Włącz dźwięk historii</string>
+    <string name="floating_lyrics">Pływający tekst piosenki</string>
+    <string name="floating_lyrics_subtitle">Pokazuje bąbel z tekstem piosenki nad każdym ekranem — powiel ekran telefonu na ekranie samochodu, aby tam zobaczyć tekst. Przeciągnij bąbel, aby go przenieść.</string>
+    <string name="floating_lyrics_permission_toast">Najpierw zezwól ReBitChord na „Wyświetlanie nad innymi aplikacjami”, a potem włącz ponownie.</string>
 </resources>
