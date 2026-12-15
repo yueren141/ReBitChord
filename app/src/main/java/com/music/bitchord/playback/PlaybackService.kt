@@ -9596,7 +9596,7 @@ class PlaybackService : MediaLibraryService() {
                 val realTitle = carried.title
                 carried.buildUpon()
                     .setTitle(btLine)
-                    .apply { realTitle?.let { setAlbum(it) } }
+                    .apply { realTitle?.let { setAlbumTitle(it) } }
                     .build()
             } else {
                 carried
