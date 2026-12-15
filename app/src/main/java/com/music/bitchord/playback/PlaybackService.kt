@@ -9643,15 +9643,23 @@ class PlaybackService : MediaLibraryService() {
                     .build()
             } ?: base
             // [REBITCHORD-PATCH] 蓝牙歌词：AVRCP 元数据没有歌词字段，蓝牙界面
-            // 只渲染 title/artist/album。开着蓝牙歌词且 A2DP 已连接时，把当前
-            // 歌词行写进 title、真歌名挪到 album 位——大字滚动的是歌词，小字
-            // 保留歌名（与酷狗/飞牛音乐等蓝牙歌词实现一致）。无歌词行/未连
-            // 蓝牙/开关关闭时不动元数据。
+            // 只渲染 title/artist/album。开着蓝牙歌词且蓝牙音频已连接时，把当前
+            // 歌词行写进 title。多数车机/音箱卡片只画 title + artist 两行、
+            // 不显示 album——歌名若只挪到 album 位会在车上整首「消失」，所以
+            // 把真歌名与歌手拼进 artist（雪寮 · 礼越），大字滚动歌词的同时
+            // 歌名始终可见（与酷狗等蓝牙歌词实现一致）。无歌词行/未连蓝牙/
+            // 开关关闭时不动元数据。
             val btLine = getBtLyricLine()
             val withBt = if (!btLine.isNullOrBlank()) {
                 val realTitle = carried.title
+                val realArtist = carried.artist
+                val artistDisplay = listOfNotNull(
+                    realTitle?.takeIf { it.isNotBlank() },
+                    realArtist?.takeIf { it.isNotBlank() },
+                ).joinToString(" · ")
                 carried.buildUpon()
                     .setTitle(btLine)
+                    .setArtist(artistDisplay.ifEmpty { null })
                     .apply { realTitle?.let { setAlbumTitle(it) } }
                     .build()
             } else {

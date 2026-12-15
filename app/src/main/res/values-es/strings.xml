@@ -1600,7 +1600,7 @@
     <string name="floating_lyrics_subtitle">Muestra una burbuja de letra sobre cualquier pantalla: refleja el móvil en la pantalla del coche para ver la letra allí. Arrastra la burbuja para moverla.</string>
     <string name="floating_lyrics_permission_toast">Permite primero «Mostrar sobre otras aplicaciones» para ReBitChord y vuelve a activarlo.</string>
     <string name="bluetooth_lyrics">Letra por Bluetooth</string>
-    <string name="bluetooth_lyrics_subtitle">Al reproducir por Bluetooth, envía la línea actual de la letra como título de la pista a tu coche o altavoz — la pantalla Bluetooth muestra la letra línea a línea. El nombre real va a la casilla de álbum.</string>
+    <string name="bluetooth_lyrics_subtitle">Al reproducir por Bluetooth, envía la línea actual de la letra como título al coche o altavoz: la pantalla Bluetooth desplaza la letra línea a línea. El nombre de la canción y el artista se muestran debajo.</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">Activado · Letra en envío — el título Bluetooth se activa al conectar un dispositivo de audio Bluetooth</string>
     <string name="bluetooth_lyrics_status_no_lyrics">Activado · No se encontró letra sincronizada para esta canción — prueba otras fuentes de letras</string>
     <string name="bluetooth_lyrics_status_active">Activado · Enviando la letra al dispositivo Bluetooth — el título de la notificación cambia también</string>

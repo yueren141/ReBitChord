@@ -1633,7 +1633,7 @@
     <string name="floating_lyrics_subtitle">מציג בועת מילים מעל כל מסך — שקף את הטלפון למסך המכונית כדי לראות שם מילים. גרור את הבועה כדי להזיז אותה.</string>
     <string name="floating_lyrics_permission_toast">אפשר תחילה „הצגה מעל אפליקציות אחרות“ עבור ReBitChord ואז הפעל שוב.</string>
     <string name="bluetooth_lyrics">מילים בבלוטות׳</string>
-    <string name="bluetooth_lyrics_subtitle">בעת נגינה דרך בלוטות׳ שולח את שורת המילים הנוכחית ככותרת הרצועה לרכב או לרמקול — מסך הבלוטות׳ מציג את המילים שורה אחר שורה. שם השיר האמיתי עובר לשדה האלבום.</string>
+    <string name="bluetooth_lyrics_subtitle">בהפעלה דרך Bluetooth, שורת המילים הנוכחית נשלחת ככותרת לרכב או לרמקול — מסך ה-Bluetooth גולל את המילים שורה אחר שורה. שם השיר והאמן מוצגים מתחת.</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">פועל · מילים נשלחות — כותרת ה-Bluetooth תפעל עם חיבור מכשיר אודיו Bluetooth</string>
     <string name="bluetooth_lyrics_status_no_lyrics">פועל · לא נמצאו מילים מסונכרנות לשיר זה — נסו מקורות מילים אחרים</string>
     <string name="bluetooth_lyrics_status_active">פועל · שולח מילים למכשיר ה-Bluetooth — גם כותרת ההתראה מתעדכנת</string>

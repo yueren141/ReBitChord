@@ -1623,7 +1623,7 @@
     <string name="floating_lyrics_subtitle">किसी भी स्क्रीन के ऊपर लिरिक्स बबल दिखाता है — गाड़ी में लिरिक्स देखने के लिए फ़ोन को गाड़ी की स्क्रीन पर मिरर करें। बबल को खींचकर हिलाएँ।</string>
     <string name="floating_lyrics_permission_toast">पहले ReBitChord के लिए «दूसरे ऐप्स के ऊपर दिखाएँ» की अनुमति दें, फिर इसे दोबारा चालू करें।</string>
     <string name="bluetooth_lyrics">ब्लूटूथ लिरिक्स</string>
-    <string name="bluetooth_lyrics_subtitle">ब्लूटूथ पर चलाते समय मौजूदा लिरिक्स लाइन को ट्रैक टाइटल के रूप में गाड़ी या स्पीकर पर भेजता है — ब्लूटूथ स्क्रीन पर लिरिक्स लाइन-दर-लाइन चलती है। असली गाने का नाम एल्बम फ़ील्ड में चला जाता है।</string>
+    <string name="bluetooth_lyrics_subtitle">Bluetooth पर चलाते समय, मौजूदा गीत पंक्ति ट्रैक शीर्षक के रूप में कार या स्पीकर को भेजी जाती है — Bluetooth स्क्रीन पर गीत पंक्ति दर पंक्ति चलता है। गाने का नाम और कलाकार नीचे दिखते हैं।</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">चालू · लिरिक्स भेजे जा रहे हैं — ब्लूटूथ ऑडियो डिवाइस कनेक्ट होने पर शीर्षक बदलना शुरू होगा</string>
     <string name="bluetooth_lyrics_status_no_lyrics">चालू · इस गाने के लिए सिंक्रनाइज़्ड लिरिक्स नहीं मिले — अन्य लिरिक्स स्रोत आज़माएँ</string>
     <string name="bluetooth_lyrics_status_active">चालू · ब्लूटूथ डिवाइस पर लिरिक्स भेजे जा रहे हैं — नोटिफिकेशन का शीर्षक भी बदलता है</string>

@@ -1675,7 +1675,7 @@
     <string name="floating_lyrics_subtitle">Pokazuje bąbel z tekstem piosenki nad każdym ekranem — powiel ekran telefonu na ekranie samochodu, aby tam zobaczyć tekst. Przeciągnij bąbel, aby go przenieść.</string>
     <string name="floating_lyrics_permission_toast">Najpierw zezwól ReBitChord na „Wyświetlanie nad innymi aplikacjami”, a potem włącz ponownie.</string>
     <string name="bluetooth_lyrics">Tekst przez Bluetooth</string>
-    <string name="bluetooth_lyrics_subtitle">Podczas odtwarzania przez Bluetooth wysyła bieżący wiersz tekstu jako tytuł utworu do samochodu lub głośnika — ekran Bluetooth przewija tekst linia po linii. Prawdziwy tytuł trafia do pola albumu.</string>
+    <string name="bluetooth_lyrics_subtitle">Podczas odtwarzania przez Bluetooth bieżący wiersz tekstu jest wysyłany jako tytuł do samochodu lub głośnika — ekran Bluetooth przewija tekst wiersz po wierszu. Tytuł i wykonawca są wyświetlane poniżej.</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">Włączone · Tekst jest wysyłany — tytuł Bluetooth zmieni się po połączeniu urządzenia audio Bluetooth</string>
     <string name="bluetooth_lyrics_status_no_lyrics">Włączone · Nie znaleziono zsynchronizowanego tekstu dla tego utworu — spróbuj innych źródeł tekstu</string>
     <string name="bluetooth_lyrics_status_active">Włączone · Wysyłanie tekstu do urządzenia Bluetooth — tytuł powiadomienia też się zmienia</string>
