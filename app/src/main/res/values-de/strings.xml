@@ -1624,4 +1624,8 @@
     <string name="floating_lyrics_permission_toast">Erlaube zuerst „Über anderen Apps anzeigen“ für ReBitChord und schalte es dann erneut ein.</string>
     <string name="bluetooth_lyrics">Bluetooth-Text</string>
     <string name="bluetooth_lyrics_subtitle">Sendet bei Bluetooth-Wiedergabe die aktuelle Textzeile als Titlename an Autoradio oder Lautsprecher — der Bluetooth-Bildschirm zeigt den Text zeilenweise. Der echte Songname wandert ins Album-Feld.</string>
+    <string name="bluetooth_lyrics_status_no_bluetooth">Aktiviert · Kein Bluetooth-Audiogerät verbunden — aktiv, sobald Auto oder Kopfhörer verbunden ist</string>
+    <string name="bluetooth_lyrics_status_no_lyrics">Aktiviert · Keine synchronisierten Lyrics für diesen Titel gefunden — andere Lyrics-Quellen versuchen</string>
+    <string name="bluetooth_lyrics_status_active">Aktiviert · Lyrics werden an das Bluetooth-Gerät gesendet — auch der Benachrichtigungstitel wechselt</string>
+
 </resources>

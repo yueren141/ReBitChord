@@ -163,6 +163,7 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.OutputPcmMode
 import com.music.bitchord.data.settings.BitPerfectMode
 import com.music.bitchord.playback.AudioOutputStatus
+import com.music.bitchord.playback.BtLyricsStatus
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectOutput
 import com.music.bitchord.data.settings.AutomixPerformanceMode
 import com.music.bitchord.playback.smart.AutomixModels
@@ -1467,6 +1468,32 @@ fun SettingsScreen(
                         },
                         onClick = { AppSettings.setBluetoothLyricsEnabled(!bluetoothLyrics) },
                     )
+                }
+                // [REBITCHORD-PATCH] 蓝牙歌词实时诊断：开关开着时在下面补一行
+                // 小字，告诉用户手机端卡在哪一步——没连蓝牙音频、这首歌没有
+                // 同步歌词、还是已经在推送。状态由 PlaybackService 的歌词
+                // tick 写入，手机通知栏标题同步变化也可作为生效凭据。
+                if (bluetoothLyrics) {
+                    val btLyricsStatus by BtLyricsStatus.state.collectAsStateWithLifecycle()
+                    val btLyricsStatusText = when (btLyricsStatus) {
+                        BtLyricsStatus.Off -> null
+                        BtLyricsStatus.NoBluetooth ->
+                            stringResource(R.string.bluetooth_lyrics_status_no_bluetooth)
+                        BtLyricsStatus.NoLyrics ->
+                            stringResource(R.string.bluetooth_lyrics_status_no_lyrics)
+                        is BtLyricsStatus.Active ->
+                            stringResource(R.string.bluetooth_lyrics_status_active)
+                    }
+                    btLyricsStatusText?.let { statusText ->
+                        row("lyrics", "bluetooth", "bt", "status", divided = false) {
+                            Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                            )
+                        }
+                    }
                 }
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
                 row(lyricsSourcesTitle, "lyrics", "lrclib") {

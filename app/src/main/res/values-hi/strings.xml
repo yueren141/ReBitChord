@@ -1624,4 +1624,8 @@
     <string name="floating_lyrics_permission_toast">पहले ReBitChord के लिए «दूसरे ऐप्स के ऊपर दिखाएँ» की अनुमति दें, फिर इसे दोबारा चालू करें।</string>
     <string name="bluetooth_lyrics">ब्लूटूथ लिरिक्स</string>
     <string name="bluetooth_lyrics_subtitle">ब्लूटूथ पर चलाते समय मौजूदा लिरिक्स लाइन को ट्रैक टाइटल के रूप में गाड़ी या स्पीकर पर भेजता है — ब्लूटूथ स्क्रीन पर लिरिक्स लाइन-दर-लाइन चलती है। असली गाने का नाम एल्बम फ़ील्ड में चला जाता है।</string>
+    <string name="bluetooth_lyrics_status_no_bluetooth">चालू · कोई ब्लूटूथ ऑडियो डिवाइस कनेक्ट नहीं है — कार या हेडसेट कनेक्ट होते ही सक्रिय</string>
+    <string name="bluetooth_lyrics_status_no_lyrics">चालू · इस गाने के लिए सिंक्रनाइज़्ड लिरिक्स नहीं मिले — अन्य लिरिक्स स्रोत आज़माएँ</string>
+    <string name="bluetooth_lyrics_status_active">चालू · ब्लूटूथ डिवाइस पर लिरिक्स भेजे जा रहे हैं — नोटिफिकेशन का शीर्षक भी बदलता है</string>
+
 </resources>

@@ -1595,4 +1595,8 @@
     <string name="replay_year_unmute">取消故事靜音</string>
     <string name="bluetooth_lyrics">藍牙歌詞</string>
     <string name="bluetooth_lyrics_subtitle">藍牙播放時把目前歌詞行作為曲目名推送到車機/音響（真歌名挪到專輯位），藍牙介面即可逐行捲動歌詞。</string>
+    <string name="bluetooth_lyrics_status_no_bluetooth">已開啟 · 未偵測到藍牙音訊裝置，連接車機或藍牙耳機後自動生效</string>
+    <string name="bluetooth_lyrics_status_no_lyrics">已開啟 · 沒有找到這首歌的同步歌詞，可在「歌詞來源」裡換來源重試</string>
+    <string name="bluetooth_lyrics_status_active">已開啟 · 正在把歌詞行推送到藍牙裝置，手機通知欄標題也會同步變化</string>
+
 </resources>

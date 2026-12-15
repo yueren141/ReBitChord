@@ -1595,4 +1595,8 @@
     <string name="floating_lyrics_permission_toast">Izinkan dulu «Tampilkan di atas aplikasi lain» untuk ReBitChord, lalu nyalakan lagi.</string>
     <string name="bluetooth_lyrics">Lirik Bluetooth</string>
     <string name="bluetooth_lyrics_subtitle">Saat diputar lewat Bluetooth, mengirim baris lirik saat ini sebagai judul lagu ke mobil atau speaker — layar Bluetooth menampilkan lirik baris demi baris. Nama lagu yang sebenarnya pindah ke kolom album.</string>
+    <string name="bluetooth_lyrics_status_no_bluetooth">Aktif · Belum ada perangkat audio Bluetooth yang terhubung — aktif saat mobil atau headset tersambung</string>
+    <string name="bluetooth_lyrics_status_no_lyrics">Aktif · Lirik tersinkron tidak ditemukan untuk lagu ini — coba sumber lirik lain di Sumber lirik</string>
+    <string name="bluetooth_lyrics_status_active">Aktif · Mengirim lirik ke perangkat Bluetooth — judul notifikasi ponsel juga ikut berubah</string>
+
 </resources>

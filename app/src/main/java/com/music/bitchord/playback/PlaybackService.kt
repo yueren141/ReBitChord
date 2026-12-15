@@ -617,8 +617,12 @@ class PlaybackService : MediaLibraryService() {
             queueUndoRouteRevision++
             invalidateQueueUndo()
             // [REBITCHORD-PATCH] 蓝牙接入/断开立即重发一次元数据，蓝牙歌词的
-            // title 切换（歌词行 ↔ 真歌名）不用等下一句歌词。
-            if (addedDevices.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }) {
+            // title 切换（歌词行 ↔ 真歌名）不用等下一句歌词。清掉
+            // lastPublishedSubtitle 强制发布——行没变时 updateLyricSubtitle
+            // 会因「内容没变」跳过，title 就切不过去。识别范围与
+            // [isBluetoothAudioConnected] 一致：A2DP / SCO / LE Audio。
+            if (addedDevices.any { it.isBtAudioOutput() }) {
+                lastPublishedSubtitle = null
                 updateLyricSubtitle()
             }
             // Plugging something in moves the music to it. Always — a choice
@@ -633,7 +637,8 @@ class PlaybackService : MediaLibraryService() {
             queueUndoRouteRevision++
             invalidateQueueUndo()
             // [REBITCHORD-PATCH] 蓝牙断开时把 title 立刻还原成真歌名。
-            if (removedDevices.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }) {
+            if (removedDevices.any { it.isBtAudioOutput() }) {
+                lastPublishedSubtitle = null
                 updateLyricSubtitle()
             }
             // A chosen output that has been unplugged is no longer a choice.
@@ -1511,17 +1516,27 @@ class PlaybackService : MediaLibraryService() {
         }
         // [REBITCHORD-PATCH] 桌面悬浮歌词开关：跟随同一歌词 tick 喂行，
         // 配合手车互联镜像模式把歌词投到车机（绕开车联歌词卡的包名门禁）。
+        // 打开的瞬间补一次拉词：同步歌词关着时整条管线还没启动过。
         scope.launch {
             AppSettings.floatingLyricsEnabled.collectLatest { enabled ->
                 FloatingLyrics.setEnabled(enabled, applicationContext)
+                if (enabled) loadLyricsForCurrentTrack()
+                if (player?.isPlaying == true) startLyricsTicker()
+                lastPublishedSubtitle = null
+                updateLyricSubtitle()
             }
         }
         // [REBITCHORD-PATCH] 蓝牙歌词开关：镜像到 @Volatile 字段并立即刷新
-        // 一次元数据，让 title 在开/关瞬间就切到歌词行/真歌名。
+        // 一次元数据，让 title 在开/关瞬间就切到歌词行/真歌名；清空
+        // lastPublishedSubtitle 强制发布，并同时补拉歌词（同悬浮歌词的理由）。
         scope.launch {
             AppSettings.bluetoothLyricsEnabled.collectLatest { enabled ->
                 btLyricsEnabled = enabled
+                if (enabled) loadLyricsForCurrentTrack()
+                if (player?.isPlaying == true) startLyricsTicker()
+                lastPublishedSubtitle = null
                 updateLyricSubtitle()
+                if (!enabled) BtLyricsStatus.update(BtLyricsStatus.Off)
             }
         }
         // Signing in or out adds or removes Like everywhere at once.
@@ -8828,6 +8843,7 @@ class PlaybackService : MediaLibraryService() {
         spare?.release()
         spare = null
         AudioOutputStatus.reset()
+        BtLyricsStatus.reset()
         NerdStats.forgetLastSession()
         localBitrateCache.clear()
         measuredBitrateCache.clear()
@@ -8841,7 +8857,7 @@ class PlaybackService : MediaLibraryService() {
             return
         }
 
-        if (!AppSettings.syncedLyrics.value) {
+        if (!lyricsWanted()) {
             serviceLyrics = null
             stopLyricsTicker()
             return
@@ -8888,6 +8904,34 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /**
+     * [REBITCHORD-PATCH] 歌词管线（拉词 + tick）要不要跑。原实现只看「同步
+     * 歌词」开关，蓝牙歌词/悬浮歌词开着但同步歌词关着时，歌词根本不会去拉，
+     * 蓝牙歌词就永远没有行可推——这正是「开了蓝牙歌词却没歌词」的主因。
+     * 任一消费端（应用内同步歌词、桌面悬浮歌词、蓝牙歌词）开着都拉。
+     */
+    private fun lyricsWanted(): Boolean =
+        AppSettings.syncedLyrics.value ||
+            AppSettings.floatingLyricsEnabled.value ||
+            AppSettings.bluetoothLyricsEnabled.value
+
+    /**
+     * [REBITCHORD-PATCH] 蓝牙音频输出是否已连接。isBluetoothA2dpOn 只认经典
+     * A2DP；部分 ROM 对 LE Audio（BLE 耳机/音箱）返回 false，所以再扫一遍
+     * 输出设备列表，A2DP / SCO / BLE 三类蓝牙输出任一在场即算连上。
+     */
+    private fun isBluetoothAudioConnected(): Boolean {
+        val am = audioManager ?: return false
+        if (am.isBluetoothA2dpOn || am.isBluetoothScoOn) return true
+        return am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.isBtAudioOutput() }
+    }
+
+    private fun AudioDeviceInfo.isBtAudioOutput(): Boolean =
+        type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+            type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+            type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+            type == AudioDeviceInfo.TYPE_BLE_SPEAKER
+
     private fun stopLyricsTicker() {
         lyricsTickerJob?.cancel()
         lyricsTickerJob = null
@@ -8915,7 +8959,7 @@ class PlaybackService : MediaLibraryService() {
         // 字幕变化之外加上歌词行变化：行与行之间的空隙里字幕回落到歌手名不变，
         // 但车机端 LYRICS_STATUS 需要 1→0 的翻转才能停住滚动。
         val previousCarLine = carLyricsCurrentLine
-        if (lines != null && lines.isNotEmpty() && AppSettings.syncedLyrics.value) {
+        if (lines != null && lines.isNotEmpty() && lyricsWanted()) {
             carLyricsWholeLrc = wholeLrcOf(lines)
             val idx = lines.indexOfLast { it.timeMs <= pos }
             val currentLine = lines.getOrNull(idx)
@@ -8934,6 +8978,17 @@ class PlaybackService : MediaLibraryService() {
         // [REBITCHORD-PATCH] 桌面悬浮歌词与车机歌词键共用同一状态：
         // 行内跟随 carLyricsCurrentLine，空隙/无歌词时回落为「歌名 — 歌手」。
         FloatingLyrics.onTick(carLyricsCurrentLine, currentSong.title, currentSong.artist)
+
+        // [REBITCHORD-PATCH] 蓝牙歌词实时诊断状态：设置页蓝牙歌词行下面显示
+        // 一句话，告诉用户手机端卡在哪一步（没连蓝牙 / 没歌词 / 生效中）。
+        BtLyricsStatus.update(
+            when {
+                !AppSettings.bluetoothLyricsEnabled.value -> BtLyricsStatus.Off
+                !isBluetoothAudioConnected() -> BtLyricsStatus.NoBluetooth
+                carLyricsCurrentLine.isNullOrBlank() -> BtLyricsStatus.NoLyrics
+                else -> BtLyricsStatus.Active(carLyricsCurrentLine)
+            },
+        )
 
         if (subtitleText != lastPublishedSubtitle || carLineChanged) {
             lastPublishedSubtitle = subtitleText
@@ -8979,7 +9034,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun btLyricLineForAvrcp(): String? {
         if (!btLyricsEnabled) return null
-        if (audioManager?.isBluetoothA2dpOn != true) return null
+        if (!isBluetoothAudioConnected()) return null
         return carLyricsCurrentLine
     }
 

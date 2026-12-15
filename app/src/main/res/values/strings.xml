@@ -1503,4 +1503,7 @@
     <string name="replay_year_unmute">Unmute the story</string>
     <string name="bluetooth_lyrics">Bluetooth lyrics</string>
     <string name="bluetooth_lyrics_subtitle">While playing over Bluetooth, pushes the current lyric line to your car or speaker as the track title — the unit\'s Bluetooth screen scrolls lyrics line by line. The real song name moves to the album slot.</string>
+    <string name="bluetooth_lyrics_status_no_bluetooth">On · No Bluetooth audio device connected yet — works once your car or headset is connected</string>
+    <string name="bluetooth_lyrics_status_no_lyrics">On · No synced lyrics found for this track — try other lyric sources in Lyrics sources</string>
+    <string name="bluetooth_lyrics_status_active">On · Pushing lyric lines to the Bluetooth device — the phone notification title changes too</string>
 </resources>

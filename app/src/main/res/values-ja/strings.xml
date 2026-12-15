@@ -1596,4 +1596,8 @@
     <string name="floating_lyrics_permission_toast">まず ReBitChord の「他のアプリの上に表示」を許可してから、もう一度オンにしてください。</string>
     <string name="bluetooth_lyrics">Bluetooth 歌詞</string>
     <string name="bluetooth_lyrics_subtitle">Bluetooth 再生中、現在の歌詞行を曲名として車やスピーカーに送ります — Bluetooth 画面に歌詞が一行ずつ流れます。本来の曲名はアルバム欄に移ります。</string>
+    <string name="bluetooth_lyrics_status_no_bluetooth">オン · Bluetooth オーディオ機器が未接続です — 車やヘッドセットを接続すると有効になります</string>
+    <string name="bluetooth_lyrics_status_no_lyrics">オン · この曲の同期歌詞が見つかりません — 歌詞ソース設定で別のソースを試せます</string>
+    <string name="bluetooth_lyrics_status_active">オン · Bluetooth 機器に歌詞を送信中です — 通知のタイトルも連動して変わります</string>
+
 </resources>
