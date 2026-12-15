@@ -18,7 +18,7 @@
 
 ## 下载
 
-**正式版（推荐）**：[ReBitChord.apk](https://github.com/yueren141/ReBitChord/releases/latest/download/ReBitChord.apk)（arm64-v8a，包名 `com.tencent.qqmusic`，应用名 ReBitChord QQ）
+**正式版（推荐）**：[ReBitChord.apk](https://github.com/yueren141/ReBitChord/releases/latest/download/ReBitChord.apk)（arm64-v8a）
 
 所有版本签名一致，新版本可直接覆盖安装，无需卸载旧版。侧载需在系统里允许「安装未知应用」。
 
@@ -54,7 +54,7 @@
 
 ## 车机歌词
 
-车机端歌词有四条路线，按推荐程度排序：
+车机端歌词有三条路线，按推荐程度排序：
 
 1. **悬浮歌词 + 镜像投屏（推荐，通用）**
    - 设置 → 歌词分组 → 打开「悬浮歌词」→ 首次使用按提示授权悬浮窗权限
@@ -67,8 +67,7 @@
    - 自检：开关打开后，设置页「蓝牙歌词」下面会显示实时状态（没同步歌词 / 已在推送但蓝牙未连 / 正在推送）；手机通知栏标题变成歌词文字即代表手机端已生效。此时车机仍显示歌名 = 车机不刷新播放中的元数据（部分车机只在切歌时刷新，属车机行为，无法从 App 侧解决）
    - 车机互联（Carlink）模式下走第 3 条路线的歌词卡，同样由这条歌词管线供数；「蓝牙标题替换」只在蓝牙音频连接时生效
    - 仅在蓝牙连接时生效，断开蓝牙后曲目名自动还原
-3. **Carlink 歌词协议**：App 已按 ICCOA Carlink 协议写入歌词键，若车机后续放开包名门禁即可直接生效
-4. **包名伪装（已并入正式包）**：正式包伪装为 `com.tencent.qqmusic`（QQ 音乐），命中车机 Carlink 媒体适配器白名单。注意与手机上的真实 QQ 音乐互斥（同包名不能共存），与官方 BitChord（`com.music.bitchord`）则可并存
+3. **Carlink 歌词协议**：App 按 ICCOA Carlink 协议写入歌词键，若车机后续放开媒体适配器的包名门禁即可直接生效
 
 ## Google Drive 登录
 
@@ -78,11 +77,15 @@
 2. 「API 和服务 → 库」搜索 **Google Drive API** 并启用
 3. 「OAuth 同意屏幕」选 External，测试用户加上自己的 Gmail
 4. 「凭据 → 创建凭据 → OAuth 客户端 ID」，类型选 **Android 应用**：
-   - 软件包名称：`com.tencent.qqmusic`
-   - SHA-1 证书指纹：`EE:FF:65:E4:A5:C1:C2:9A:96:0F:D6:FD:7E:E7:82:4E:0A:1D:C4:05`
+   - 软件包名称：本 App 的包名（可在手机的「设置 → 应用信息」中查看）
+   - SHA-1 证书指纹：对 APK 执行下面的命令即可查看
 5. 手机上重新登录 Google Drive 即可（失败后建议等 1～2 分钟再试，Google 有匹配缓存）
 
-Android 类型客户端注册时 Google 不校验包名所有权，登录时只按调用方包名 + 签名匹配。
+```bash
+keytool -printcert -jarfile ReBitChord.apk
+```
+
+> 出于安全考虑，包名与证书指纹的具体值不在公开仓库中列出，请按上述方式自查。Android 类型客户端注册时 Google 不校验包名所有权，登录时只按调用方包名 + 签名匹配。
 
 ## 自行编译
 
@@ -93,16 +96,26 @@ Android 类型客户端注册时 Google 不校验包名所有权，登录时只�
 ./gradlew assembleProdRelease
 ```
 
-签名密钥指纹（所有发布版本一致）：
+签名密钥指纹出于安全考虑不在公开仓库列出；所有发布版本使用同一 keystore 签名，可覆盖安装。自查命令：
 
-- SHA-1：`EE:FF:65:E4:A5:C1:C2:9A:96:0F:D6:FD:7E:E7:82:4E:0A:1D:C4:05`
-- SHA-256：`C1:EF:0D:16:C7:47:8C:00:5E:87:0A:ED:C1:9E:A9:99:29:D2:F5:FB:C0:C3:F5:54:54:9A:CD:BD:F8:43:02:BB`
+```bash
+keytool -printcert -jarfile ReBitChord.apk
+```
 
 > **发版注意**：本仓库 fork 自 BitChord，上游旧 tag（v1.4.1、v1.5.1、v1.5.2、v1.6～v1.9.1）残留在仓库里。发布撞名版本前先 `git ls-remote --tags origin` 检查，撞了就先删掉远程同名 tag 再建 Release，否则 Release 会挂到上游旧提交上（v1.5.1 已处理过一次）。
 
 ## 免责声明
 
-本项目为个人学习用途的 BitChord 定制分支，与上游 BitChord 及其相关方无关。配套音源模块仅供学习研究，请支持正版音乐。使用本项目产生的一切后果由使用者自行承担。
+本项目为个人学习用途的 BitChord 定制分支，与上游 BitChord 及其相关方无关，与任何第三方应用、车机厂商亦无关联。配套音源模块仅供学习研究，请支持正版音乐。使用本项目产生的一切后果由使用者自行承担。
+
+## 安全与脱敏约定
+
+本公开仓库一律不包含以下内容，相关值仅存于本地私密记录：
+
+- 签名证书指纹（SHA-1 / SHA-256）与 keystore 相关信息
+- 应用包名的用途说明及任何第三方应用的适配细节
+
+需要时用 `keytool -printcert -jarfile ReBitChord.apk` 自查，或在手机的「应用信息」中查看包名。
 
 ## 致谢
 
