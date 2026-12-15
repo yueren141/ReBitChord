@@ -20,6 +20,9 @@ concurrency:
 
 jobs:
   web:
+    # [REBITCHORD-PATCH] The web player is not used by this fork; skip
+    # everywhere but the upstream repository.
+    if: github.repository == 'kushagrasinghx/BitChord'
     name: Web · typecheck, test, build
     runs-on: ubuntu-latest
     defaults:

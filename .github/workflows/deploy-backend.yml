@@ -12,6 +12,9 @@ concurrency:
 
 jobs:
   test:
+    # [REBITCHORD-PATCH] Backend deployment targets the upstream's own server;
+    # skip everywhere but the upstream repository.
+    if: github.repository == 'kushagrasinghx/BitChord'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

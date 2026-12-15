@@ -32,6 +32,9 @@ permissions:
 
 jobs:
   build:
+    # [REBITCHORD-PATCH] Desktop builds require the upstream's own server
+    # secrets and are not used by this fork; skip everywhere but upstream.
+    if: github.repository == 'kushagrasinghx/BitChord'
     name: Desktop · ${{ matrix.name }}
     strategy:
       fail-fast: false
