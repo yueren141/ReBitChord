@@ -301,6 +301,13 @@ object AppSettings {
      */
     val floatingLyricsEnabled = MutableStateFlow(false)
 
+    /**
+     * [REBITCHORD-PATCH] 蓝牙歌词总开关。AVRCP 元数据没有歌词字段，开启后
+     * 蓝牙 A2DP 播放时把当前歌词行写进曲目名（title）、真歌名挪到专辑位，
+     * 车机/带屏音箱的蓝牙界面就能逐行滚动歌词（与主流蓝牙歌词实现一致）。
+     */
+    val bluetoothLyricsEnabled = MutableStateFlow(false)
+
     /** 悬浮歌词气泡左上角位置（像素），拖动结束后写入。 */
     val floatingLyricsOffsetX = MutableStateFlow(0)
     val floatingLyricsOffsetY = MutableStateFlow(200)
@@ -1070,6 +1077,7 @@ object AppSettings {
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
         // [REBITCHORD-PATCH] 悬浮歌词开关与位置
         floatingLyricsEnabled.value = prefs.getBoolean(KEY_FLOATING_LYRICS, false)
+        bluetoothLyricsEnabled.value = prefs.getBoolean(KEY_BLUETOOTH_LYRICS, false)
         floatingLyricsOffsetX.value = prefs.getInt(KEY_FLOATING_LYRICS_X, 0)
         floatingLyricsOffsetY.value = prefs.getInt(KEY_FLOATING_LYRICS_Y, 200)
         _autoMixArtwork.value = AutoMixArtworkPreferences(
@@ -1415,6 +1423,12 @@ object AppSettings {
     fun setFloatingLyricsEnabled(value: Boolean) {
         floatingLyricsEnabled.value = value
         prefs.edit().putBoolean(KEY_FLOATING_LYRICS, value).apply()
+    }
+
+    /** [REBITCHORD-PATCH] 蓝牙歌词开关。 */
+    fun setBluetoothLyricsEnabled(value: Boolean) {
+        bluetoothLyricsEnabled.value = value
+        prefs.edit().putBoolean(KEY_BLUETOOTH_LYRICS, value).apply()
     }
 
     /** [REBITCHORD-PATCH] 拖动结束时保存气泡位置。 */
@@ -2452,6 +2466,8 @@ object AppSettings {
     private const val KEY_FLOATING_LYRICS = "floating_lyrics_enabled"
     private const val KEY_FLOATING_LYRICS_X = "floating_lyrics_offset_x"
     private const val KEY_FLOATING_LYRICS_Y = "floating_lyrics_offset_y"
+    // [REBITCHORD-PATCH] 蓝牙歌词
+    private const val KEY_BLUETOOTH_LYRICS = "bluetooth_lyrics_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"

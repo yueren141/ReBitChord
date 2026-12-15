@@ -1593,4 +1593,6 @@
     <string name="floating_lyrics">Lirik mengambang</string>
     <string name="floating_lyrics_subtitle">Menampilkan gelembung lirik di atas layar mana pun — cerminkan ponsel ke layar mobil untuk melihat lirik di sana. Seret gelembung untuk memindahkannya.</string>
     <string name="floating_lyrics_permission_toast">Izinkan dulu «Tampilkan di atas aplikasi lain» untuk ReBitChord, lalu nyalakan lagi.</string>
+    <string name="bluetooth_lyrics">Lirik Bluetooth</string>
+    <string name="bluetooth_lyrics_subtitle">Saat diputar lewat Bluetooth, mengirim baris lirik saat ini sebagai judul lagu ke mobil atau speaker — layar Bluetooth menampilkan lirik baris demi baris. Nama lagu yang sebenarnya pindah ke kolom album.</string>
 </resources>

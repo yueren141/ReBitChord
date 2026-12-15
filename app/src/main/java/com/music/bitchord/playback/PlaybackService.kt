@@ -616,6 +616,11 @@ class PlaybackService : MediaLibraryService() {
         override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
             queueUndoRouteRevision++
             invalidateQueueUndo()
+            // [REBITCHORD-PATCH] 蓝牙接入/断开立即重发一次元数据，蓝牙歌词的
+            // title 切换（歌词行 ↔ 真歌名）不用等下一句歌词。
+            if (addedDevices.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }) {
+                updateLyricSubtitle()
+            }
             // Plugging something in moves the music to it. Always — a choice
             // made an hour ago about the speaker is not a standing instruction
             // to ignore the headphones now going in, and there is no row in the
@@ -627,6 +632,10 @@ class PlaybackService : MediaLibraryService() {
         override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
             queueUndoRouteRevision++
             invalidateQueueUndo()
+            // [REBITCHORD-PATCH] 蓝牙断开时把 title 立刻还原成真歌名。
+            if (removedDevices.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }) {
+                updateLyricSubtitle()
+            }
             // A chosen output that has been unplugged is no longer a choice.
             // Left set, its id matches nothing — and ids are reused, so it
             // would eventually match whatever device the framework hands that
@@ -988,6 +997,11 @@ class PlaybackService : MediaLibraryService() {
     private var carLyricsWholeLrc: String? = null
     private var carLyricsCurrentLine: String? = null
     private var carLyricsLrcCache: Pair<List<LyricLine>, String>? = null
+
+    // [REBITCHORD-PATCH] 蓝牙歌词开关的进程内镜像。getMediaMetadata 在框架
+    // 任意线程被读，不能直接订阅 StateFlow，这里由协程收集器维护。
+    @Volatile
+    private var btLyricsEnabled = false
 
     /**
      * Everything the service books against the player it is currently on.
@@ -1500,6 +1514,14 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             AppSettings.floatingLyricsEnabled.collectLatest { enabled ->
                 FloatingLyrics.setEnabled(enabled, applicationContext)
+            }
+        }
+        // [REBITCHORD-PATCH] 蓝牙歌词开关：镜像到 @Volatile 字段并立即刷新
+        // 一次元数据，让 title 在开/关瞬间就切到歌词行/真歌名。
+        scope.launch {
+            AppSettings.bluetoothLyricsEnabled.collectLatest { enabled ->
+                btLyricsEnabled = enabled
+                updateLyricSubtitle()
             }
         }
         // Signing in or out adds or removes Like everywhere at once.
@@ -2081,6 +2103,7 @@ class PlaybackService : MediaLibraryService() {
         cast = speakers,
         onShuffleRequest = ::toggleShuffleFromSession,
         getCarLyricExtras = ::carLyricExtras,
+        getBtLyricLine = ::btLyricLineForAvrcp,
         getSubtitle = { lastPublishedSubtitle },
     )
 
@@ -8949,6 +8972,18 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
+     * [REBITCHORD-PATCH] 蓝牙歌词上屏：开关打开且蓝牙 A2DP 已连接时返回当前
+     * 歌词行，否则返回 null（SessionPlayer 据此决定是否改写 AVRCP 元数据）。
+     * AVRCP 没有歌词字段，车机蓝牙界面只渲染 title/artist/album——所以
+     * 歌词行走 title 位（见 [SessionPlayer.getMediaMetadata]）。
+     */
+    private fun btLyricLineForAvrcp(): String? {
+        if (!btLyricsEnabled) return null
+        if (audioManager?.isBluetoothA2dpOn != true) return null
+        return carLyricsCurrentLine
+    }
+
+    /**
      * [REBITCHORD-PATCH] 车联歌词 extras：ICCOA 媒体适配器读取的键。无同步歌词
      * 时返回 null——extras 里不放键，车机沿用"未适配"的原有表现。框架层转换
      * （LegacyConversions.convertToMediaMetadataCompat）把 extras 里的 String
@@ -9017,6 +9052,8 @@ class PlaybackService : MediaLibraryService() {
         private val getSubtitle: () -> String?,
         /** [REBITCHORD-PATCH] 车联歌词 extras（见 [PlaybackService.carLyricExtras]），无歌词时为 null。 */
         private val getCarLyricExtras: () -> Bundle?,
+        /** [REBITCHORD-PATCH] 蓝牙歌词行（见 [PlaybackService.btLyricLineForAvrcp]），不发时为 null。 */
+        private val getBtLyricLine: () -> String?,
     ) : ForwardingPlayer(player), CastSink {
 
         // The listeners registered through this wrapper, kept so the receiver's
@@ -9549,11 +9586,26 @@ class PlaybackService : MediaLibraryService() {
                     .setExtras(Bundle(base.extras ?: Bundle()).apply { putAll(car) })
                     .build()
             } ?: base
-            val subtitle = getSubtitle()
-            return if (!subtitle.isNullOrBlank()) {
-                carried.buildUpon().setSubtitle(subtitle).build()
+            // [REBITCHORD-PATCH] 蓝牙歌词：AVRCP 元数据没有歌词字段，蓝牙界面
+            // 只渲染 title/artist/album。开着蓝牙歌词且 A2DP 已连接时，把当前
+            // 歌词行写进 title、真歌名挪到 album 位——大字滚动的是歌词，小字
+            // 保留歌名（与酷狗/飞牛音乐等蓝牙歌词实现一致）。无歌词行/未连
+            // 蓝牙/开关关闭时不动元数据。
+            val btLine = getBtLyricLine()
+            val withBt = if (!btLine.isNullOrBlank()) {
+                val realTitle = carried.title
+                carried.buildUpon()
+                    .setTitle(btLine)
+                    .apply { realTitle?.let { setAlbum(it) } }
+                    .build()
             } else {
                 carried
+            }
+            val subtitle = getSubtitle()
+            return if (!subtitle.isNullOrBlank()) {
+                withBt.buildUpon().setSubtitle(subtitle).build()
+            } else {
+                withBt
             }
         }
 

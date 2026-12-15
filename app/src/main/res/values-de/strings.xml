@@ -1622,4 +1622,6 @@
     <string name="floating_lyrics">Floating Lyrics</string>
     <string name="floating_lyrics_subtitle">Zeigt eine Lyrics-Blase über jedem Bildschirm — spiegle das Handy auf den Autobildschirm, um dort die Lyrics zu sehen. Ziehe die Blase, um sie zu verschieben.</string>
     <string name="floating_lyrics_permission_toast">Erlaube zuerst „Über anderen Apps anzeigen“ für ReBitChord und schalte es dann erneut ein.</string>
+    <string name="bluetooth_lyrics">Bluetooth-Text</string>
+    <string name="bluetooth_lyrics_subtitle">Sendet bei Bluetooth-Wiedergabe die aktuelle Textzeile als Titlename an Autoradio oder Lautsprecher — der Bluetooth-Bildschirm zeigt den Text zeilenweise. Der echte Songname wandert ins Album-Feld.</string>
 </resources>

@@ -1501,4 +1501,6 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
+    <string name="bluetooth_lyrics">Bluetooth lyrics</string>
+    <string name="bluetooth_lyrics_subtitle">While playing over Bluetooth, pushes the current lyric line to your car or speaker as the track title — the unit\'s Bluetooth screen scrolls lyrics line by line. The real song name moves to the album slot.</string>
 </resources>

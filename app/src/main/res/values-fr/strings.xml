@@ -1628,4 +1628,6 @@
     <string name="floating_lyrics">Paroles flottantes</string>
     <string name="floating_lyrics_subtitle">Affiche une bulle de paroles au-dessus de n\'importe quel écran — reflétez le téléphone sur l\'écran de la voiture pour y voir les paroles. Faites glisser la bulle pour la déplacer.</string>
     <string name="floating_lyrics_permission_toast">Autorisez d\'abord « Afficher par-dessus les autres applications » pour ReBitChord, puis réactivez-le.</string>
+    <string name="bluetooth_lyrics">Paroles Bluetooth</string>
+    <string name="bluetooth_lyrics_subtitle">Pendant la lecture en Bluetooth, envoie la ligne de paroles en cours comme titre du morceau à votre voiture ou enceinte — l\'écran Bluetooth fait défiler les paroles ligne par ligne. Le vrai titre passe dans le champ album.</string>
 </resources>

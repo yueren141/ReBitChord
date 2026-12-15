@@ -1674,4 +1674,6 @@
     <string name="floating_lyrics">Pływający tekst piosenki</string>
     <string name="floating_lyrics_subtitle">Pokazuje bąbel z tekstem piosenki nad każdym ekranem — powiel ekran telefonu na ekranie samochodu, aby tam zobaczyć tekst. Przeciągnij bąbel, aby go przenieść.</string>
     <string name="floating_lyrics_permission_toast">Najpierw zezwól ReBitChord na „Wyświetlanie nad innymi aplikacjami”, a potem włącz ponownie.</string>
+    <string name="bluetooth_lyrics">Tekst przez Bluetooth</string>
+    <string name="bluetooth_lyrics_subtitle">Podczas odtwarzania przez Bluetooth wysyła bieżący wiersz tekstu jako tytuł utworu do samochodu lub głośnika — ekran Bluetooth przewija tekst linia po linii. Prawdziwy tytuł trafia do pola albumu.</string>
 </resources>

@@ -1593,4 +1593,6 @@
     <string name="replay_year_summary_minutes">收听分钟数</string>
     <string name="replay_year_mute">将故事静音</string>
     <string name="replay_year_unmute">取消故事静音</string>
+    <string name="bluetooth_lyrics">蓝牙歌词</string>
+    <string name="bluetooth_lyrics_subtitle">蓝牙播放时把当前歌词行作为曲目名推送到车机/音箱（真歌名挪到专辑位），蓝牙界面即可逐行滚动歌词。</string>
 </resources>

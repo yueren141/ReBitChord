@@ -238,6 +238,7 @@ fun SettingsScreen(
     val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
     // [REBITCHORD-PATCH] 桌面悬浮歌词开关
     val floatingLyrics by AppSettings.floatingLyricsEnabled.collectAsStateWithLifecycle()
+    val bluetoothLyrics by AppSettings.bluetoothLyricsEnabled.collectAsStateWithLifecycle()
     val automixModels by AutomixModels.state.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
@@ -1447,6 +1448,24 @@ fun SettingsScreen(
                             )
                         },
                         onClick = { setFloatingLyrics(context, !floatingLyrics) },
+                    )
+                }
+                // [REBITCHORD-PATCH] 蓝牙歌词：AVRCP 没有歌词字段，把当前歌词
+                // 行写进曲目名（真歌名挪到专辑位），车机蓝牙界面逐行滚动。
+                // 无需任何权限，蓝牙 A2DP 连接时自动生效。
+                val bluetoothLyricsTitle = stringResource(R.string.bluetooth_lyrics)
+                row(bluetoothLyricsTitle, "lyrics", "bluetooth", "bt", "carlink", "avrcp", "a2dp") {
+                    SettingsRow(
+                        icon = SfIcons.MusicNote,
+                        title = bluetoothLyricsTitle,
+                        subtitle = stringResource(R.string.bluetooth_lyrics_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = bluetoothLyrics,
+                                onCheckedChange = { on -> AppSettings.setBluetoothLyricsEnabled(on) },
+                            )
+                        },
+                        onClick = { AppSettings.setBluetoothLyricsEnabled(!bluetoothLyrics) },
                     )
                 }
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)

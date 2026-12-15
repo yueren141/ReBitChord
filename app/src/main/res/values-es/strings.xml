@@ -1599,4 +1599,6 @@
     <string name="floating_lyrics">Letras flotantes</string>
     <string name="floating_lyrics_subtitle">Muestra una burbuja de letra sobre cualquier pantalla: refleja el móvil en la pantalla del coche para ver la letra allí. Arrastra la burbuja para moverla.</string>
     <string name="floating_lyrics_permission_toast">Permite primero «Mostrar sobre otras aplicaciones» para ReBitChord y vuelve a activarlo.</string>
+    <string name="bluetooth_lyrics">Letra por Bluetooth</string>
+    <string name="bluetooth_lyrics_subtitle">Al reproducir por Bluetooth, envía la línea actual de la letra como título de la pista a tu coche o altavoz — la pantalla Bluetooth muestra la letra línea a línea. El nombre real va a la casilla de álbum.</string>
 </resources>

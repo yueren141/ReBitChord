@@ -1632,4 +1632,6 @@
     <string name="floating_lyrics">Letras flutuantes</string>
     <string name="floating_lyrics_subtitle">Mostra uma bolha de letra sobre qualquer tela — espelhe o telefone na tela do carro para ver a letra lá. Arraste a bolha para movê-la.</string>
     <string name="floating_lyrics_permission_toast">Permita primeiro «Mostrar sobre outros apps» para o ReBitChord e ligue novamente.</string>
+    <string name="bluetooth_lyrics">Letras via Bluetooth</string>
+    <string name="bluetooth_lyrics_subtitle">Ao tocar via Bluetooth, envia a linha atual da letra como título da faixa para o carro ou caixa de som — a tela Bluetooth mostra a letra linha por linha. O nome real da música vai para o campo álbum.</string>
 </resources>

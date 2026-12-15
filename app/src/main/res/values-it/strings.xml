@@ -1566,4 +1566,6 @@
     <string name="floating_lyrics">Testi flottanti</string>
     <string name="floating_lyrics_subtitle">Mostra una bolla del testo sopra qualsiasi schermata — specchia il telefono sullo schermo dell\'auto per vedere il testo lì. Trascina la bolla per spostarla.</string>
     <string name="floating_lyrics_permission_toast">Consenti prima «Mostra sopra altre app» per ReBitChord, poi riattiva l\'interruttore.</string>
+    <string name="bluetooth_lyrics">Testo via Bluetooth</string>
+    <string name="bluetooth_lyrics_subtitle">Durante la riproduzione Bluetooth, invia la riga di testo corrente come titolo del brano all\'auto o alla cassa — lo schermo Bluetooth mostra il testo riga per riga. Il vero titolo va nel campo album.</string>
 </resources>

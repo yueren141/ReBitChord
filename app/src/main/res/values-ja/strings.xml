@@ -1594,4 +1594,6 @@
     <string name="floating_lyrics">フローティング歌詞</string>
     <string name="floating_lyrics_subtitle">どの画面の上にも歌詞バブルを表示します — 車内で歌詞を見るにはスマホ画面をミラーリングしてください。バブルをドラッグして移動できます。</string>
     <string name="floating_lyrics_permission_toast">まず ReBitChord の「他のアプリの上に表示」を許可してから、もう一度オンにしてください。</string>
+    <string name="bluetooth_lyrics">Bluetooth 歌詞</string>
+    <string name="bluetooth_lyrics_subtitle">Bluetooth 再生中、現在の歌詞行を曲名として車やスピーカーに送ります — Bluetooth 画面に歌詞が一行ずつ流れます。本来の曲名はアルバム欄に移ります。</string>
 </resources>

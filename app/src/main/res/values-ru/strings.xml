@@ -1666,4 +1666,6 @@
     <string name="floating_lyrics">Плавающий текст песни</string>
     <string name="floating_lyrics_subtitle">Показывает пузырь с текстом песни поверх любого экрана — отразите телефон на экран машины, чтобы видеть текст там. Перетащите пузырь, чтобы переместить его.</string>
     <string name="floating_lyrics_permission_toast">Сначала разрешите ReBitChord «Поверх других приложений», затем включите снова.</string>
+    <string name="bluetooth_lyrics">Текст по Bluetooth</string>
+    <string name="bluetooth_lyrics_subtitle">При воспроизведении по Bluetooth отправляет текущую строку текста песни как название трека на магнитолу или колонку — экран Bluetooth показывает текст строка за строкой. Настоящее название уходит в поле альбома.</string>
 </resources>
