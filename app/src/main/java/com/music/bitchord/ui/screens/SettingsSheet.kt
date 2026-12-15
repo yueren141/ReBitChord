@@ -240,6 +240,8 @@ fun SettingsScreen(
     // [REBITCHORD-PATCH] 桌面悬浮歌词开关
     val floatingLyrics by AppSettings.floatingLyricsEnabled.collectAsStateWithLifecycle()
     val bluetoothLyrics by AppSettings.bluetoothLyricsEnabled.collectAsStateWithLifecycle()
+    // [REBITCHORD-PATCH] 本机锁屏歌词开关
+    val lockScreenLyrics by AppSettings.lockScreenLyricsEnabled.collectAsStateWithLifecycle()
     val automixModels by AutomixModels.state.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
@@ -1451,6 +1453,26 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setBluetoothLyricsEnabled(!bluetoothLyrics) },
+                )
+            }
+            // [REBITCHORD-PATCH] 本机锁屏歌词：系统锁屏媒体卡片由 SystemUI
+            // 渲染、第三方改不了它的动画，但卡片原样画会话元数据的 title/
+            // artist——锁屏期间把当前歌词行写进 title、真歌名挪到 artist 位
+            // （与蓝牙歌词同一套搭便车机制），解锁即还原。同样不依赖「同步
+            // 歌词」开关，始终可见。
+            val lockScreenLyricsTitle = stringResource(R.string.lock_screen_lyrics)
+            row(lockScreenLyricsTitle, "lyrics", "lock", "lockscreen", "screen", "keyguard", "title") {
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = lockScreenLyricsTitle,
+                    subtitle = stringResource(R.string.lock_screen_lyrics_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenLyrics,
+                            onCheckedChange = { on -> AppSettings.setLockScreenLyricsEnabled(on) },
+                        )
+                    },
+                    onClick = { AppSettings.setLockScreenLyricsEnabled(!lockScreenLyrics) },
                 )
             }
             // [REBITCHORD-PATCH] 蓝牙歌词实时诊断：开关开着时在下面补一行

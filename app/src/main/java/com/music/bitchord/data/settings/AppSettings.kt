@@ -308,6 +308,14 @@ object AppSettings {
      */
     val bluetoothLyricsEnabled = MutableStateFlow(false)
 
+    /**
+     * [REBITCHORD-PATCH] 本机锁屏歌词开关。系统锁屏媒体卡片由 SystemUI 渲染、
+     * 第三方无法自定义动画，但卡片会原样画会话元数据的 title/artist——锁屏
+     * 期间把当前歌词行写进 title、真歌名挪到 artist 位（与蓝牙歌词同一套
+     * 搭便车机制），解锁/亮屏即还原。手机通知栏标题会随之同步变化。
+     */
+    val lockScreenLyricsEnabled = MutableStateFlow(false)
+
     /** 悬浮歌词气泡左上角位置（像素），拖动结束后写入。 */
     val floatingLyricsOffsetX = MutableStateFlow(0)
     val floatingLyricsOffsetY = MutableStateFlow(200)
@@ -1078,6 +1086,7 @@ object AppSettings {
         // [REBITCHORD-PATCH] 悬浮歌词开关与位置
         floatingLyricsEnabled.value = prefs.getBoolean(KEY_FLOATING_LYRICS, false)
         bluetoothLyricsEnabled.value = prefs.getBoolean(KEY_BLUETOOTH_LYRICS, false)
+        lockScreenLyricsEnabled.value = prefs.getBoolean(KEY_LOCK_SCREEN_LYRICS, false)
         floatingLyricsOffsetX.value = prefs.getInt(KEY_FLOATING_LYRICS_X, 0)
         floatingLyricsOffsetY.value = prefs.getInt(KEY_FLOATING_LYRICS_Y, 200)
         _autoMixArtwork.value = AutoMixArtworkPreferences(
@@ -1429,6 +1438,12 @@ object AppSettings {
     fun setBluetoothLyricsEnabled(value: Boolean) {
         bluetoothLyricsEnabled.value = value
         prefs.edit().putBoolean(KEY_BLUETOOTH_LYRICS, value).apply()
+    }
+
+    /** [REBITCHORD-PATCH] 本机锁屏歌词开关。 */
+    fun setLockScreenLyricsEnabled(value: Boolean) {
+        lockScreenLyricsEnabled.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_LYRICS, value).apply()
     }
 
     /** [REBITCHORD-PATCH] 拖动结束时保存气泡位置。 */
@@ -2468,6 +2483,8 @@ object AppSettings {
     private const val KEY_FLOATING_LYRICS_Y = "floating_lyrics_offset_y"
     // [REBITCHORD-PATCH] 蓝牙歌词
     private const val KEY_BLUETOOTH_LYRICS = "bluetooth_lyrics_enabled"
+    // [REBITCHORD-PATCH] 本机锁屏歌词
+    private const val KEY_LOCK_SCREEN_LYRICS = "lock_screen_lyrics_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"

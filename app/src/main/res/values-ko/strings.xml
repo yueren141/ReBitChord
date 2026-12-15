@@ -1471,6 +1471,8 @@
     <string name="floating_lyrics_permission_toast">먼저 ReBitChord의 «다른 앱 위에 표시»를 허용한 뒤 다시 켜세요.</string>
     <string name="bluetooth_lyrics">블루투스 가사</string>
     <string name="bluetooth_lyrics_subtitle">Bluetooth 재생 시, 현재 가사 줄을 트랙 제목으로 차량이나 스피커에 전송합니다 — Bluetooth 화면에 가사가 한 줄에 하나씩 흐르고, 곡명과 아티스트는 그 아래에 표시됩니다.</string>
+    <string name="lock_screen_lyrics">잠금 화면 가사</string>
+    <string name="lock_screen_lyrics_subtitle">화면이 잠겨 있는 동안 현재 가사 줄이 잠금 화면 미디어 카드에 제목으로 표시되고, 곡명과 아티스트는 그 아래에 표시됩니다. 잠금을 해제하면 원래 제목으로 돌아옵니다. 알림 제목도 함께 바뀝니다.</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">켜짐 · 가사 전송 중 — 블루투스 오디오 기기가 연결되면 제목 대체가 활성화됩니다</string>
     <string name="bluetooth_lyrics_status_no_lyrics">켜짐 · 이 곡의 동기화 가사를 찾을 수 없습니다 — 가사 소스 설정에서 다른 소스를 시도하세요</string>
     <string name="bluetooth_lyrics_status_active">켜짐 · 블루투스 기기로 가사를 전송 중입니다 — 알림 제목도 함께 변경됩니다</string>

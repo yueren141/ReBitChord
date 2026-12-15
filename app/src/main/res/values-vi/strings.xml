@@ -1535,6 +1535,8 @@
     <string name="floating_lyrics_permission_toast">Trước tiên hãy cho phép ReBitChord «Hiển thị trên ứng dụng khác», rồi bật lại.</string>
     <string name="bluetooth_lyrics">Lời bài hát qua Bluetooth</string>
     <string name="bluetooth_lyrics_subtitle">Khi phát qua Bluetooth, dòng lời bài hát hiện tại được gửi làm tên bài hát tới xe hoặc loa — màn hình Bluetooth cuộn lời từng dòng. Tên bài hát và nghệ sĩ hiển thị phía dưới.</string>
+    <string name="lock_screen_lyrics">Lời bài hát trên màn hình khóa</string>
+    <string name="lock_screen_lyrics_subtitle">Khi màn hình bị khóa, dòng lời bài hát hiện tại được ghi làm tiêu đề trên thẻ phương tiện của màn hình khóa — tên bài hát và nghệ sĩ hiển thị phía dưới. Tiêu đề quay lại bình thường khi mở khóa. Tiêu đề thông báo cũng thay đổi theo.</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">Bật · Đang gửi lời bài hát — tiêu đề Bluetooth sẽ hoạt động khi có thiết bị âm thanh Bluetooth kết nối</string>
     <string name="bluetooth_lyrics_status_no_lyrics">Bật · Không tìm thấy lời bài hát đồng bộ cho bài này — thử nguồn lời bài hát khác trong Cài đặt nguồn lời</string>
     <string name="bluetooth_lyrics_status_active">Bật · Đang gửi lời bài hát tới thiết bị Bluetooth — tiêu đề thông báo trên điện thoại cũng đổi theo</string>

@@ -1581,6 +1581,8 @@
     <string name="floating_lyrics_permission_toast">Önce ReBitChord için diğer uygulamaların üzerinde gösterme izni verin, sonra bu anahtarı yeniden açın.</string>
     <string name="bluetooth_lyrics">Bluetooth şarkı sözleri</string>
     <string name="bluetooth_lyrics_subtitle">Bluetooth ile çalarken, geçerli şarkı sözü satırı parça başlığı olarak araba veya hoparlöre gönderilir — Bluetooth ekranı sözleri satır satır kaydırır. Şarkı adı ve sanatçı altında gösterilir.</string>
+    <string name="lock_screen_lyrics">Kilit ekranı şarkı sözleri</string>
+    <string name="lock_screen_lyrics_subtitle">Ekran kilitliyken geçerli şarkı sözü satırı, kilit ekranı medya kartına başlık olarak yazılır — şarkı adı ve sanatçı altında gösterilir. Kilidi açınca başlık geri döner. Bildirim başlığı da birlikte değişir.</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">Açık · Sözler gönderiliyor — Bluetooth ses cihazı bağlanınca başlık değişimi devreye girer</string>
     <string name="bluetooth_lyrics_status_no_lyrics">Açık · Bu parça için eşitlenmiş söz bulunamadı — Söz kaynaklarından başka kaynak deneyin</string>
     <string name="bluetooth_lyrics_status_active">Açık · Sözler Bluetooth cihazına gönderiliyor — bildirim başlığı da birlikte değişir</string>

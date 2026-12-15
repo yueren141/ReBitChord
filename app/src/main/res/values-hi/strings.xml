@@ -1624,6 +1624,8 @@
     <string name="floating_lyrics_permission_toast">पहले ReBitChord के लिए «दूसरे ऐप्स के ऊपर दिखाएँ» की अनुमति दें, फिर इसे दोबारा चालू करें।</string>
     <string name="bluetooth_lyrics">ब्लूटूथ लिरिक्स</string>
     <string name="bluetooth_lyrics_subtitle">Bluetooth पर चलाते समय, मौजूदा गीत पंक्ति ट्रैक शीर्षक के रूप में कार या स्पीकर को भेजी जाती है — Bluetooth स्क्रीन पर गीत पंक्ति दर पंक्ति चलता है। गाने का नाम और कलाकार नीचे दिखते हैं।</string>
+    <string name="lock_screen_lyrics">लॉक स्क्रीन लिरिक्स</string>
+    <string name="lock_screen_lyrics_subtitle">स्क्रीन लॉक होने पर, मौजूदा गीत पंक्ति लॉक स्क्रीन मीडिया कार्ड पर शीर्षक के रूप में लिखी जाती है — गाने का नाम और कलाकार नीचे दिखते हैं। अनलॉक करने पर शीर्षक वापस आ जाता है। नोटिफिकेशन का शीर्षक भी बदलता है।</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">चालू · लिरिक्स भेजे जा रहे हैं — ब्लूटूथ ऑडियो डिवाइस कनेक्ट होने पर शीर्षक बदलना शुरू होगा</string>
     <string name="bluetooth_lyrics_status_no_lyrics">चालू · इस गाने के लिए सिंक्रनाइज़्ड लिरिक्स नहीं मिले — अन्य लिरिक्स स्रोत आज़माएँ</string>
     <string name="bluetooth_lyrics_status_active">चालू · ब्लूटूथ डिवाइस पर लिरिक्स भेजे जा रहे हैं — नोटिफिकेशन का शीर्षक भी बदलता है</string>

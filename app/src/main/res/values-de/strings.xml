@@ -1624,6 +1624,8 @@
     <string name="floating_lyrics_permission_toast">Erlaube zuerst „Über anderen Apps anzeigen“ für ReBitChord und schalte es dann erneut ein.</string>
     <string name="bluetooth_lyrics">Bluetooth-Text</string>
     <string name="bluetooth_lyrics_subtitle">Bei Bluetooth-Wiedergabe wird die aktuelle Textzeile als Titel an dein Auto oder deinen Lautsprecher gesendet – das Bluetooth-Display rollt den Text Zeile für Zeile. Songname und Interpret stehen darunter.</string>
+    <string name="lock_screen_lyrics">Sperrbildschirm-Text</string>
+    <string name="lock_screen_lyrics_subtitle">Bei gesperrtem Bildschirm schreibt diese Funktion die aktuelle Textzeile als Titel auf die Medienkarte des Sperrbildschirms – Songname und Interpret stehen darunter. Beim Entsperren wird der Titel zurückgesetzt. Der Benachrichtigungstitel ändert sich mit.</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">Aktiviert · Lyrics werden gesendet — der Bluetooth-Titel wechselt, sobald ein Bluetooth-Audiogerät verbunden ist</string>
     <string name="bluetooth_lyrics_status_no_lyrics">Aktiviert · Keine synchronisierten Lyrics für diesen Titel gefunden — andere Lyrics-Quellen versuchen</string>
     <string name="bluetooth_lyrics_status_active">Aktiviert · Lyrics werden an das Bluetooth-Gerät gesendet — auch der Benachrichtigungstitel wechselt</string>

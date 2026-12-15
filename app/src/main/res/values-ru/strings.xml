@@ -1668,6 +1668,8 @@
     <string name="floating_lyrics_permission_toast">Сначала разрешите ReBitChord «Поверх других приложений», затем включите снова.</string>
     <string name="bluetooth_lyrics">Текст по Bluetooth</string>
     <string name="bluetooth_lyrics_subtitle">При воспроизведении по Bluetooth текущая строка текста песни отправляется как название трека в автомобиль или на колонку — экран Bluetooth прокручивает текст построчно. Название песни и исполнитель показываются ниже.</string>
+    <string name="lock_screen_lyrics">Текст на экране блокировки</string>
+    <string name="lock_screen_lyrics_subtitle">При заблокированном экране текущая строка текста песни записывается как название на карточку медиа экрана блокировки — название песни и исполнитель показываются ниже. После разблокировки название восстанавливается. Название уведомления меняется вместе с ним.</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">Вкл · Текст передаётся — заголовок Bluetooth сменится после подключения Bluetooth-аудио</string>
     <string name="bluetooth_lyrics_status_no_lyrics">Вкл · Синхронизированный текст для этого трека не найден — попробуйте другие источники текста</string>
     <string name="bluetooth_lyrics_status_active">Вкл · Текст передаётся на Bluetooth-устройство — заголовок уведомления тоже меняется</string>

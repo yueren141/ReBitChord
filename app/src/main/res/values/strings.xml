@@ -1503,6 +1503,8 @@
     <string name="replay_year_unmute">Unmute the story</string>
     <string name="bluetooth_lyrics">Bluetooth lyrics</string>
     <string name="bluetooth_lyrics_subtitle">While playing over Bluetooth, pushes the current lyric line to your car or speaker as the track title — the unit\'s Bluetooth screen scrolls lyrics line by line. The song name and artist are shown underneath.</string>
+    <string name="lock_screen_lyrics">Lock screen lyrics</string>
+    <string name="lock_screen_lyrics_subtitle">While the screen is locked, writes the current lyric line onto the lock screen media card as the title — the song name and artist show underneath. The title flips back when you unlock. The notification title changes with it.</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">On · Lyrics are being pushed — the Bluetooth title swap kicks in once a Bluetooth audio device connects</string>
     <string name="bluetooth_lyrics_status_no_lyrics">On · No synced lyrics found for this track — try other lyric sources in Lyrics sources</string>
     <string name="bluetooth_lyrics_status_active">On · Pushing lyric lines to the Bluetooth device — the phone notification title changes too</string>

@@ -1595,6 +1595,8 @@
     <string name="replay_year_unmute">取消故事静音</string>
     <string name="bluetooth_lyrics">蓝牙歌词</string>
     <string name="bluetooth_lyrics_subtitle">蓝牙播放时，把当前歌词行作为曲目名推送给车机或音箱——蓝牙界面逐行滚动歌词，歌名与歌手显示在歌词下方。</string>
+    <string name="lock_screen_lyrics">锁屏歌词</string>
+    <string name="lock_screen_lyrics_subtitle">锁屏时，把当前歌词行写入系统锁屏媒体卡片的标题位——歌名与歌手显示在歌词下方，解锁后自动还原。手机通知栏标题会同步变化。</string>
     <string name="bluetooth_lyrics_status_active_no_bluetooth">已开启 · 歌词已在推送（蓝牙未连接，蓝牙标题待连接后生效；互联歌词卡不受影响）</string>
     <string name="bluetooth_lyrics_status_no_lyrics">已开启 · 没有找到这首歌的同步歌词，可在「歌词源」里换源重试</string>
     <string name="bluetooth_lyrics_status_active">已开启 · 正在把歌词行推送到蓝牙设备，手机通知栏标题也会同步变化</string>

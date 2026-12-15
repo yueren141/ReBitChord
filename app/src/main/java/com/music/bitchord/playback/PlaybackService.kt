@@ -1,8 +1,11 @@
 package com.music.bitchord.playback
 
+import android.app.KeyguardManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
@@ -652,6 +655,41 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    // [REBITCHORD-PATCH] 本机锁屏歌词：屏幕亮灭 + 解锁广播跟踪锁屏状态。
+    // 熄屏即视为锁屏（Android 熄屏必然处于钥匙锁之下）；亮屏与解锁后按
+    // KeyguardManager 实测——指纹/人脸直解锁屏时，SCREEN_ON 可能已在
+    // USER_PRESENT 之前到达，不能单靠键锁状态记忆。状态翻转立即重发一次
+    // 元数据，title 在锁屏瞬间切到歌词行、解锁瞬间还原成真歌名，与上面
+    // 蓝牙接/断的处理对称。只登记系统保护广播，无需导出标志。
+    private val screenLockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.action ?: return
+            val previous = deviceLocked
+            deviceLocked = when (action) {
+                Intent.ACTION_SCREEN_OFF -> true
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> isKeyguardLockedNow()
+                else -> previous
+            }
+            if (deviceLocked != previous && lockScreenLyricsEnabled) {
+                lastPublishedSubtitle = null
+                updateLyricSubtitle()
+            }
+        }
+    }
+
+    private fun isKeyguardLockedNow(): Boolean =
+        (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked ?: false
+
+    private fun registerScreenLockReceiver() {
+        deviceLocked = isKeyguardLockedNow()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        registerReceiver(screenLockReceiver, filter)
+    }
+
     /**
      * The player the session is on. Swaps with [spare] at every crossfade — see
      * [adoptPlayer] — so anything reading it must read it *now* rather than
@@ -1017,6 +1055,14 @@ class PlaybackService : MediaLibraryService() {
     // 任意线程被读，不能直接订阅 StateFlow，这里由协程收集器维护。
     @Volatile
     private var btLyricsEnabled = false
+
+    // [REBITCHORD-PATCH] 本机锁屏歌词开关与设备锁屏状态的进程内镜像，理由同上：
+    // getMediaMetadata 由框架线程读取，开关由协程收集器维护、锁屏状态由屏幕
+    // 广播接收器维护。
+    @Volatile
+    private var lockScreenLyricsEnabled = false
+    @Volatile
+    private var deviceLocked = false
 
     /**
      * Everything the service books against the player it is currently on.
@@ -1549,6 +1595,18 @@ class PlaybackService : MediaLibraryService() {
                 if (!enabled) BtLyricsStatus.update(BtLyricsStatus.Off)
             }
         }
+        // [REBITCHORD-PATCH] 本机锁屏歌词开关：镜像到 @Volatile 字段并立即刷新
+        // 一次元数据。开关打开瞬间补拉歌词（同悬浮/蓝牙歌词的理由），并按当前
+        // 锁屏状态决定 title 是否切到歌词行——锁屏下打开即生效，无需解锁。
+        scope.launch {
+            AppSettings.lockScreenLyricsEnabled.collectLatest { enabled ->
+                lockScreenLyricsEnabled = enabled
+                if (enabled) loadLyricsForCurrentTrack()
+                if (player?.isPlaying == true) startLyricsTicker()
+                lastPublishedSubtitle = null
+                updateLyricSubtitle()
+            }
+        }
         // Signing in or out adds or removes Like everywhere at once.
         scope.launch {
             SignedIn.state(this@PlaybackService)
@@ -2000,6 +2058,7 @@ class PlaybackService : MediaLibraryService() {
         // through, and again at every handoff.
         sparePlayer.audioSessionId = exoPlayer.audioSessionId
         audioManager?.registerAudioDeviceCallback(outputDeviceCallback, null)
+        registerScreenLockReceiver()
         applyOutputRoute()
 
         AppSettings.audioSessionId.value = exoPlayer.audioSessionId
@@ -2129,6 +2188,7 @@ class PlaybackService : MediaLibraryService() {
         onShuffleRequest = ::toggleShuffleFromSession,
         getCarLyricExtras = ::carLyricExtras,
         getBtLyricLine = ::btLyricLineForAvrcp,
+        getLockScreenLyricLine = ::lockScreenLyricLineForLocal,
         getSubtitle = { lastPublishedSubtitle },
     )
 
@@ -8768,6 +8828,7 @@ class PlaybackService : MediaLibraryService() {
         closeAudioEffectSession()
         bluetoothTracker.stop()
         audioManager?.unregisterAudioDeviceCallback(outputDeviceCallback)
+        unregisterReceiver(screenLockReceiver)
         partySync?.stop()
         partySync = null
         player?.let {
@@ -8945,14 +9006,16 @@ class PlaybackService : MediaLibraryService() {
 
     /**
      * [REBITCHORD-PATCH] 歌词管线（拉词 + tick）要不要跑。原实现只看「同步
-     * 歌词」开关，蓝牙歌词/悬浮歌词开着但同步歌词关着时，歌词根本不会去拉，
-     * 蓝牙歌词就永远没有行可推——这正是「开了蓝牙歌词却没歌词」的主因。
-     * 任一消费端（应用内同步歌词、桌面悬浮歌词、蓝牙歌词）开着都拉。
+     * 歌词」开关，悬浮/蓝牙/锁屏歌词开着但同步歌词关着时，歌词根本不会去拉，
+     * 对应功能就永远没有行可推——这正是「开了蓝牙歌词却没歌词」的主因。
+     * 任一消费端（应用内同步歌词、桌面悬浮歌词、蓝牙歌词、本机锁屏歌词）
+     * 开着都拉。
      */
     private fun lyricsWanted(): Boolean =
         AppSettings.syncedLyrics.value ||
             AppSettings.floatingLyricsEnabled.value ||
-            AppSettings.bluetoothLyricsEnabled.value
+            AppSettings.bluetoothLyricsEnabled.value ||
+            AppSettings.lockScreenLyricsEnabled.value
 
     /**
      * [REBITCHORD-PATCH] 蓝牙音频输出是否已连接。isBluetoothA2dpOn 只认经典
@@ -9079,6 +9142,19 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
+     * [REBITCHORD-PATCH] 本机锁屏歌词上屏：开关打开且设备处于钥匙锁之下时返回
+     * 当前歌词行，否则返回 null（SessionPlayer 据此决定是否改写本地
+     * MediaSession 元数据）。系统锁屏媒体卡片由 SystemUI 渲染、第三方改不了
+     * 它的动画，但卡片只渲染 title/artist——歌词行走 title 位、真歌名与
+     * 歌手拼进 artist（与蓝牙歌词同一套搭便车机制），解锁即还原。
+     */
+    private fun lockScreenLyricLineForLocal(): String? {
+        if (!lockScreenLyricsEnabled) return null
+        if (!deviceLocked) return null
+        return carLyricsCurrentLine
+    }
+
+    /**
      * [REBITCHORD-PATCH] 车联歌词 extras：ICCOA 媒体适配器读取的键。无同步歌词
      * 时返回 null——extras 里不放键，车机沿用"未适配"的原有表现。框架层转换
      * （LegacyConversions.convertToMediaMetadataCompat）把 extras 里的 String
@@ -9149,6 +9225,8 @@ class PlaybackService : MediaLibraryService() {
         private val getCarLyricExtras: () -> Bundle?,
         /** [REBITCHORD-PATCH] 蓝牙歌词行（见 [PlaybackService.btLyricLineForAvrcp]），不发时为 null。 */
         private val getBtLyricLine: () -> String?,
+        /** [REBITCHORD-PATCH] 本机锁屏歌词行（见 [PlaybackService.lockScreenLyricLineForLocal]），不发时为 null。 */
+        private val getLockScreenLyricLine: () -> String?,
     ) : ForwardingPlayer(player), CastSink {
 
         // The listeners registered through this wrapper, kept so the receiver's
@@ -9681,14 +9759,16 @@ class PlaybackService : MediaLibraryService() {
                     .setExtras(Bundle(base.extras ?: Bundle()).apply { putAll(car) })
                     .build()
             } ?: base
-            // [REBITCHORD-PATCH] 蓝牙歌词：AVRCP 元数据没有歌词字段，蓝牙界面
-            // 只渲染 title/artist/album。开着蓝牙歌词且蓝牙音频已连接时，把当前
-            // 歌词行写进 title。多数车机/音箱卡片只画 title + artist 两行、
-            // 不显示 album——歌名若只挪到 album 位会在车上整首「消失」，所以
-            // 把真歌名与歌手拼进 artist（雪寮 · 礼越），大字滚动歌词的同时
-            // 歌名始终可见（与酷狗等蓝牙歌词实现一致）。无歌词行/未连蓝牙/
+            // [REBITCHORD-PATCH] 歌词搭便车改写：AVRCP 元数据与系统锁屏卡片都
+            // 没有歌词字段，蓝牙界面与本机锁屏只渲染 title/artist/album。开着
+            // 蓝牙歌词且蓝牙音频已连接、或开着锁屏歌词且设备在钥匙锁之下时，
+            // 把当前歌词行写进 title。多数车机/音箱卡片只画 title + artist
+            // 两行、不显示 album——歌名若只挪到 album 位会在车上整首「消失」，
+            // 所以把真歌名与歌手拼进 artist（雪寮 · 礼越），大字滚动歌词的
+            // 同时歌名始终可见（与酷狗等蓝牙歌词实现一致）。两条路线喂的是
+            // 同一 carLyricsCurrentLine，叠加时行为一致；无歌词行/条件不满足/
             // 开关关闭时不动元数据。
-            val btLine = getBtLyricLine()
+            val btLine = getBtLyricLine() ?: getLockScreenLyricLine()
             val withBt = if (!btLine.isNullOrBlank()) {
                 val realTitle = carried.title
                 val realArtist = carried.artist
