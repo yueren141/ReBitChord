@@ -101,6 +101,17 @@ suspend fun loadAutoplayTracks(
     seedSong: Song,
     limit: Int = MAX_QUEUED_AUTOPLAY,
 ): Result<List<Song>> {
+    // A source-backed seed stations from its own catalogue first: matching it
+    // on YouTube needs reachability the device may not have — often the very
+    // reason the listener is on the source at all — and a station that answers
+    // "can't load these tracks" for every module song is worse than no row.
+    // YouTube's own radio stays the fallback for when the catalogue answers
+    // too thinly to stand a station up.
+    if (SourceRegistry.parseTrackKey(seedSong.videoId) != null) {
+        loadSourceRadioTracks(existing, seedSong, limit)
+            .takeIf { it.isNotEmpty() }
+            ?.let { return Result.success(it) }
+    }
     val seed = youtubeSeedFor(seedSong) ?: return Result.success(emptyList())
     // A music video plays on with music videos, as YouTube Music does — unless
     // they would only be converted again, when the station's songs are the answer.
@@ -118,3 +129,81 @@ suspend fun loadAutoplayTracks(
         ).asQueueEntry(QueueTier.AUTOPLAY)
     })
 }
+
+/**
+ * Builds a station for a source-backed seed out of the seed's own catalogue.
+ *
+ * The station is the source's own answer to "more like this": the seed's
+ * artist, searched on the very source that is serving the seed, so every track
+ * it returns streams the same way the seed does — no YouTube in the path at
+ * all. A thin artist answer is topped up from a title search, whose rows can
+ * be recordings of the seed's own song, and those are skipped rather than
+ * queued: a station that opens with four versions of the song that seeded it
+ * has misread its one job.
+ *
+ * Order inside the station is shuffled. A search ranks by its catalogue's own
+ * popularity, and a radio that always opens with the same three songs is not
+ * a radio. Existing queue ids are excluded so a top-up cannot repeat what is
+ * already playing, and one recording under several ids — the way searches list
+ * the same upload twice — is kept to a single row.
+ */
+suspend fun loadSourceRadioTracks(
+    existing: List<Song>,
+    seedSong: Song,
+    limit: Int,
+): List<Song> {
+    val (configId, _) = SourceRegistry.parseTrackKey(seedSong.videoId) ?: return emptyList()
+    val source = SourceRegistry.instance(configId) ?: return emptyList()
+    val skipIds = existing.mapTo(mutableSetOf()) { it.videoId }.apply { add(seedSong.videoId) }
+    val seenRecordings = mutableSetOf<String>().apply {
+        recordingKey(seedSong.title, seedSong.artist)?.let { add(it) }
+    }
+    val pool = mutableListOf<Song>()
+
+    fun collect(rows: List<Song>, skipSeedTitle: Boolean) {
+        val seedTitle = seedSong.title.trim().lowercase()
+        for (row in rows) {
+            if (row.videoId in skipIds) continue
+            val recording = recordingKey(row.title, row.artist)
+            if (recording != null && recording in seenRecordings) continue
+            skipIds += row.videoId
+            if (recording != null) seenRecordings += recording
+            if (skipSeedTitle && row.title.trim().lowercase() == seedTitle) continue
+            pool += row
+        }
+    }
+
+    if (seedSong.artist.isNotBlank()) {
+        collect(
+            runCatching { source.search(seedSong.artist, limit = limit * 2) }.getOrDefault(emptyList()),
+            skipSeedTitle = false,
+        )
+    }
+    if (pool.size < limit) {
+        val query = listOf(seedSong.title, seedSong.artist)
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+        if (query.isNotBlank()) {
+            collect(
+                runCatching { source.search(query, limit = limit * 2) }.getOrDefault(emptyList()),
+                skipSeedTitle = true,
+            )
+        }
+    }
+    if (pool.isEmpty()) return emptyList()
+
+    return pool.shuffled().take(limit).map {
+        it.copy(
+            radioName = seedSong.radioName,
+            playbackSource = seedSong.playbackSource,
+            playbackSourceType = seedSong.playbackSourceType,
+            playbackSourceId = seedSong.playbackSourceId,
+        ).asQueueEntry(QueueTier.AUTOPLAY)
+    }
+}
+
+/** One recording regardless of which upload or id carries it. */
+private fun recordingKey(title: String, artist: String): String? =
+    title.trim().lowercase().takeIf { it.isNotEmpty() }?.let { t ->
+        artist.trim().lowercase().takeIf { it.isNotEmpty() }?.let { "$t|$it" } ?: t
+    }
