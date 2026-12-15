@@ -1601,7 +1601,7 @@
     <string name="floating_lyrics_permission_toast">อนุญาตให้ ReBitChord แสดงทับแอปอื่นก่อน แล้วจึงเปิดสวิตช์นี้อีกครั้ง</string>
     <string name="bluetooth_lyrics">เนื้อเพลงผ่านบลูทูธ</string>
     <string name="bluetooth_lyrics_subtitle">ขณะเล่นผ่านบลูทูธ จะส่งบรรทัดเนื้อเพลงปัจจุบันเป็นชื่อเพลงไปยังรถหรือลำโพง — หน้าจอบลูทูธจะแสดงเนื้อเพลงทีละบรรทัด ชื่อเพลงจริงจะย้ายไปช่องอัลบั้ม</string>
-    <string name="bluetooth_lyrics_status_no_bluetooth">เปิด · ยังไม่ได้เชื่อมต่ออุปกรณ์เสียงบลูทูธ — จะทำงานเมื่อเชื่อมต่อรถยนต์หรือหูฟังแล้ว</string>
+    <string name="bluetooth_lyrics_status_active_no_bluetooth">เปิด · กำลังส่งเนื้อเพลง — ชื่อเพลงบลูทูธจะทำงานเมื่อเชื่อมต่ออุปกรณ์เสียงบลูทูธแล้ว</string>
     <string name="bluetooth_lyrics_status_no_lyrics">เปิด · ไม่พบเนื้อเพลงแบบซิงก์สำหรับเพลงนี้ — ลองเปลี่ยนแหล่งเนื้อเพลงในการตั้งค่า</string>
     <string name="bluetooth_lyrics_status_active">เปิด · กำลังส่งเนื้อเพลงไปยังอุปกรณ์บลูทูธ — ชื่อเพลงในการแจ้งเตือนจะเปลี่ยนตามด้วย</string>
 

@@ -1601,7 +1601,7 @@
     <string name="floating_lyrics_permission_toast">Permite primero «Mostrar sobre otras aplicaciones» para ReBitChord y vuelve a activarlo.</string>
     <string name="bluetooth_lyrics">Letra por Bluetooth</string>
     <string name="bluetooth_lyrics_subtitle">Al reproducir por Bluetooth, envía la línea actual de la letra como título de la pista a tu coche o altavoz — la pantalla Bluetooth muestra la letra línea a línea. El nombre real va a la casilla de álbum.</string>
-    <string name="bluetooth_lyrics_status_no_bluetooth">Activado · Sin dispositivo de audio Bluetooth conectado — se activa al conectar el coche o los auriculares</string>
+    <string name="bluetooth_lyrics_status_active_no_bluetooth">Activado · Letra en envío — el título Bluetooth se activa al conectar un dispositivo de audio Bluetooth</string>
     <string name="bluetooth_lyrics_status_no_lyrics">Activado · No se encontró letra sincronizada para esta canción — prueba otras fuentes de letras</string>
     <string name="bluetooth_lyrics_status_active">Activado · Enviando la letra al dispositivo Bluetooth — el título de la notificación cambia también</string>
 

@@ -1415,6 +1415,70 @@ fun SettingsScreen(
                     onClick = { setLyricsHidden(!lyricsHidden) },
                 )
             }
+            // [REBITCHORD-PATCH] 桌面悬浮歌词：车联歌词卡片按包名放行，
+            // 这条是唯一不依赖车厂适配的路——气泡随镜像模式投到车机。
+            // 不再藏在「同步歌词」开关后面：悬浮/蓝牙歌词各自会拉词，
+            // 同步歌词关着时藏起来只会让人找不到开关。
+            val floatingLyricsTitle = stringResource(R.string.floating_lyrics)
+            row(floatingLyricsTitle, "lyrics", "floating", "overlay", "bubble", "carlink", "desktop") {
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = floatingLyricsTitle,
+                    subtitle = stringResource(R.string.floating_lyrics_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = floatingLyrics,
+                            onCheckedChange = { on -> setFloatingLyrics(context, on) },
+                        )
+                    },
+                    onClick = { setFloatingLyrics(context, !floatingLyrics) },
+                )
+            }
+            // [REBITCHORD-PATCH] 蓝牙歌词：AVRCP 没有歌词字段，把当前歌词
+            // 行写进曲目名（真歌名挪到专辑位），蓝牙界面逐行滚动；车机互联
+            // （Carlink）的歌词卡走会话 extras，由同一条歌词管线供数。
+            // 同样不再依赖「同步歌词」开关，始终可见。
+            val bluetoothLyricsTitle = stringResource(R.string.bluetooth_lyrics)
+            row(bluetoothLyricsTitle, "lyrics", "bluetooth", "bt", "carlink", "avrcp", "a2dp") {
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = bluetoothLyricsTitle,
+                    subtitle = stringResource(R.string.bluetooth_lyrics_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = bluetoothLyrics,
+                            onCheckedChange = { on -> AppSettings.setBluetoothLyricsEnabled(on) },
+                        )
+                    },
+                    onClick = { AppSettings.setBluetoothLyricsEnabled(!bluetoothLyrics) },
+                )
+            }
+            // [REBITCHORD-PATCH] 蓝牙歌词实时诊断：开关开着时在下面补一行
+            // 小字，告诉用户手机端卡在哪一步——这首歌没有同步歌词、已在
+            // 推送但蓝牙未连、还是全部生效中。状态由 PlaybackService 的
+            // 歌词 tick 写入，手机通知栏标题同步变化也可作为生效凭据。
+            if (bluetoothLyrics) {
+                val btLyricsStatus by BtLyricsStatus.state.collectAsStateWithLifecycle()
+                val btLyricsStatusText = when (btLyricsStatus) {
+                    BtLyricsStatus.Off -> null
+                    BtLyricsStatus.NoLyrics ->
+                        stringResource(R.string.bluetooth_lyrics_status_no_lyrics)
+                    BtLyricsStatus.ActiveNoBt ->
+                        stringResource(R.string.bluetooth_lyrics_status_active_no_bluetooth)
+                    is BtLyricsStatus.Active ->
+                        stringResource(R.string.bluetooth_lyrics_status_active)
+                }
+                btLyricsStatusText?.let { statusText ->
+                    row("lyrics", "bluetooth", "bt", "status", divided = false) {
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                        )
+                    }
+                }
+            }
             // Nothing to choose between while the feature is off, and the
             // sources are third-party services being reached on the user's
             // connection — which is the part worth being able to narrow.
@@ -1434,67 +1498,10 @@ fun SettingsScreen(
                         onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
                     )
                 }
-                // [REBITCHORD-PATCH] 桌面悬浮歌词：车联歌词卡片按包名放行，
-                // 这条是唯一不依赖车厂适配的路——气泡随镜像模式投到车机。
-                val floatingLyricsTitle = stringResource(R.string.floating_lyrics)
-                row(floatingLyricsTitle, "lyrics", "floating", "overlay", "bubble", "carlink", "desktop") {
-                    SettingsRow(
-                        icon = SfIcons.MusicNote,
-                        title = floatingLyricsTitle,
-                        subtitle = stringResource(R.string.floating_lyrics_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = floatingLyrics,
-                                onCheckedChange = { on -> setFloatingLyrics(context, on) },
-                            )
-                        },
-                        onClick = { setFloatingLyrics(context, !floatingLyrics) },
-                    )
-                }
-                // [REBITCHORD-PATCH] 蓝牙歌词：AVRCP 没有歌词字段，把当前歌词
-                // 行写进曲目名（真歌名挪到专辑位），车机蓝牙界面逐行滚动。
-                // 无需任何权限，蓝牙 A2DP 连接时自动生效。
-                val bluetoothLyricsTitle = stringResource(R.string.bluetooth_lyrics)
-                row(bluetoothLyricsTitle, "lyrics", "bluetooth", "bt", "carlink", "avrcp", "a2dp") {
-                    SettingsRow(
-                        icon = SfIcons.MusicNote,
-                        title = bluetoothLyricsTitle,
-                        subtitle = stringResource(R.string.bluetooth_lyrics_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = bluetoothLyrics,
-                                onCheckedChange = { on -> AppSettings.setBluetoothLyricsEnabled(on) },
-                            )
-                        },
-                        onClick = { AppSettings.setBluetoothLyricsEnabled(!bluetoothLyrics) },
-                    )
-                }
-                // [REBITCHORD-PATCH] 蓝牙歌词实时诊断：开关开着时在下面补一行
-                // 小字，告诉用户手机端卡在哪一步——没连蓝牙音频、这首歌没有
-                // 同步歌词、还是已经在推送。状态由 PlaybackService 的歌词
-                // tick 写入，手机通知栏标题同步变化也可作为生效凭据。
-                if (bluetoothLyrics) {
-                    val btLyricsStatus by BtLyricsStatus.state.collectAsStateWithLifecycle()
-                    val btLyricsStatusText = when (btLyricsStatus) {
-                        BtLyricsStatus.Off -> null
-                        BtLyricsStatus.NoBluetooth ->
-                            stringResource(R.string.bluetooth_lyrics_status_no_bluetooth)
-                        BtLyricsStatus.NoLyrics ->
-                            stringResource(R.string.bluetooth_lyrics_status_no_lyrics)
-                        is BtLyricsStatus.Active ->
-                            stringResource(R.string.bluetooth_lyrics_status_active)
-                    }
-                    btLyricsStatusText?.let { statusText ->
-                        row("lyrics", "bluetooth", "bt", "status", divided = false) {
-                            Text(
-                                text = statusText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
-                            )
-                        }
-                    }
-                }
+                // [REBITCHORD-PATCH] 悬浮歌词与蓝牙歌词两行已上移到分组顶层：
+                // 它们各自独立拉词，不再依赖「同步歌词」开关，也不该被藏起
+                // 来（v1.5.2 修复用户找不到开关的问题）。模糊歌词仍只属于
+                // 应用内同步歌词视图，留在开关后面。
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
                 row(lyricsSourcesTitle, "lyrics", "lrclib") {
                     SettingsRow(

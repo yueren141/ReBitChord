@@ -1634,7 +1634,7 @@
     <string name="floating_lyrics_permission_toast">אפשר תחילה „הצגה מעל אפליקציות אחרות“ עבור ReBitChord ואז הפעל שוב.</string>
     <string name="bluetooth_lyrics">מילים בבלוטות׳</string>
     <string name="bluetooth_lyrics_subtitle">בעת נגינה דרך בלוטות׳ שולח את שורת המילים הנוכחית ככותרת הרצועה לרכב או לרמקול — מסך הבלוטות׳ מציג את המילים שורה אחר שורה. שם השיר האמיתי עובר לשדה האלבום.</string>
-    <string name="bluetooth_lyrics_status_no_bluetooth">פועל · אין מכשיר אודיו Bluetooth מחובר — פעיל ברגע שהרכב או האוזניות מחוברים</string>
+    <string name="bluetooth_lyrics_status_active_no_bluetooth">פועל · מילים נשלחות — כותרת ה-Bluetooth תפעל עם חיבור מכשיר אודיו Bluetooth</string>
     <string name="bluetooth_lyrics_status_no_lyrics">פועל · לא נמצאו מילים מסונכרנות לשיר זה — נסו מקורות מילים אחרים</string>
     <string name="bluetooth_lyrics_status_active">פועל · שולח מילים למכשיר ה-Bluetooth — גם כותרת ההתראה מתעדכנת</string>
 

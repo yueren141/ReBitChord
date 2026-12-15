@@ -1568,7 +1568,7 @@
     <string name="floating_lyrics_permission_toast">Consenti prima «Mostra sopra altre app» per ReBitChord, poi riattiva l\'interruttore.</string>
     <string name="bluetooth_lyrics">Testo via Bluetooth</string>
     <string name="bluetooth_lyrics_subtitle">Durante la riproduzione Bluetooth, invia la riga di testo corrente come titolo del brano all\'auto o alla cassa — lo schermo Bluetooth mostra il testo riga per riga. Il vero titolo va nel campo album.</string>
-    <string name="bluetooth_lyrics_status_no_bluetooth">Attivo · Nessun dispositivo audio Bluetooth collegato — attivo quando auto o cuffie sono collegate</string>
+    <string name="bluetooth_lyrics_status_active_no_bluetooth">Attivo · Testo in invio — il titolo Bluetooth si attiva al collegamento di un dispositivo audio Bluetooth</string>
     <string name="bluetooth_lyrics_status_no_lyrics">Attivo · Nessun testo sincronizzato trovato per questo brano — prova altre fonti testi</string>
     <string name="bluetooth_lyrics_status_active">Attivo · Invio del testo al dispositivo Bluetooth — cambia anche il titolo della notifica</string>
 

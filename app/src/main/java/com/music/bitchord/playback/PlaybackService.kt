@@ -8980,13 +8980,14 @@ class PlaybackService : MediaLibraryService() {
         FloatingLyrics.onTick(carLyricsCurrentLine, currentSong.title, currentSong.artist)
 
         // [REBITCHORD-PATCH] 蓝牙歌词实时诊断状态：设置页蓝牙歌词行下面显示
-        // 一句话，告诉用户手机端卡在哪一步（没连蓝牙 / 没歌词 / 生效中）。
+        // 一句话，告诉用户手机端卡在哪一步。歌词优先——两条路线（互联歌词
+        // 卡 / 蓝牙标题）都依赖歌词数据，没词先解决词；有词再看蓝牙。
         BtLyricsStatus.update(
             when {
                 !AppSettings.bluetoothLyricsEnabled.value -> BtLyricsStatus.Off
-                !isBluetoothAudioConnected() -> BtLyricsStatus.NoBluetooth
                 carLyricsCurrentLine.isNullOrBlank() -> BtLyricsStatus.NoLyrics
-                else -> BtLyricsStatus.Active(carLyricsCurrentLine)
+                isBluetoothAudioConnected() -> BtLyricsStatus.Active(carLyricsCurrentLine)
+                else -> BtLyricsStatus.ActiveNoBt
             },
         )
 

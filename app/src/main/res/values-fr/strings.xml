@@ -1630,7 +1630,7 @@
     <string name="floating_lyrics_permission_toast">Autorisez d\'abord « Afficher par-dessus les autres applications » pour ReBitChord, puis réactivez-le.</string>
     <string name="bluetooth_lyrics">Paroles Bluetooth</string>
     <string name="bluetooth_lyrics_subtitle">Pendant la lecture en Bluetooth, envoie la ligne de paroles en cours comme titre du morceau à votre voiture ou enceinte — l\'écran Bluetooth fait défiler les paroles ligne par ligne. Le vrai titre passe dans le champ album.</string>
-    <string name="bluetooth_lyrics_status_no_bluetooth">Activé · Aucun appareil audio Bluetooth connecté — actif dès que la voiture ou le casque est connecté</string>
+    <string name="bluetooth_lyrics_status_active_no_bluetooth">Activé · Paroles en cours d\'envoi — le titre Bluetooth s\'active à la connexion d\'un appareil audio Bluetooth</string>
     <string name="bluetooth_lyrics_status_no_lyrics">Activé · Aucune paroles synchronisées trouvées pour ce titre — essayez d\'autres sources de paroles</string>
     <string name="bluetooth_lyrics_status_active">Activé · Envoi des paroles vers l\'appareil Bluetooth — le titre de la notification change aussi</string>
 
