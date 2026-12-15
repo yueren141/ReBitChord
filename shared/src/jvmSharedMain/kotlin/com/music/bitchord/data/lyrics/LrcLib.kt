@@ -56,6 +56,13 @@ object LrcLib {
     /**
      * Fuzzy fallback. Prefers whichever hit is closest in length to what we're
      * actually playing — same song, different edit, would drift otherwise.
+     *
+     * [REBITCHORD-PATCH] But only among hits whose own `trackName` matches what
+     * was asked for: the search endpoint is fuzzy, and on a sparse catalogue
+     * (Chinese especially) it happily returns unrelated songs. Picking the
+     * closest *length* among those is how another song's words end up playing
+     * here. A song with no name-matching hit anywhere counts as a miss —
+     * no lyrics at all beats somebody else's.
      */
     private fun bestSearchHit(title: String, artist: String, seconds: Int): String? {
         val url = "$BASE/search".toHttpUrl().newBuilder()
@@ -66,6 +73,7 @@ object LrcLib {
         val hits = json.parseToJsonElement(body) as? JsonArray ?: return null
         return hits.mapNotNull { it as? JsonObject }
             .filter { it["syncedLyrics"]?.jsonPrimitive?.contentOrNull?.isNotBlank() == true }
+            .filter { lyricsTitlesMatch(title, it["trackName"]?.jsonPrimitive?.contentOrNull) }
             .minByOrNull {
                 val d = it["duration"]?.jsonPrimitive?.doubleOrNull ?: 0.0
                 abs(d - seconds)

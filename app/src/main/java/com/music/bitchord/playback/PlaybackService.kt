@@ -1003,6 +1003,16 @@ class PlaybackService : MediaLibraryService() {
     private var carLyricsCurrentLine: String? = null
     private var carLyricsLrcCache: Pair<List<LyricLine>, String>? = null
 
+    // [REBITCHORD-PATCH] 防串歌三件套。拉词是异步的，没有下面这组状态时：
+    // ① 快速切歌，旧请求晚到会把上一首的词盖到新歌上；② 换歌到拉到词的
+    // 间隙里，tick 仍按上一首的词顶给车机——车机唱出别的歌的两个来源。
+    // generation 给每次拉词发号，晚到的旧请求凭号作废；trackKey 记录
+    // serviceLyrics 属于哪首歌，换歌时先把旧词甩掉再拉新的。
+    @Volatile
+    private var lyricsLoadGeneration = 0L
+    @Volatile
+    private var serviceLyricsTrackKey: String? = null
+
     // [REBITCHORD-PATCH] 蓝牙歌词开关的进程内镜像。getMediaMetadata 在框架
     // 任意线程被读，不能直接订阅 StateFlow，这里由协程收集器维护。
     @Volatile
@@ -8852,20 +8862,38 @@ class PlaybackService : MediaLibraryService() {
 
     private fun loadLyricsForCurrentTrack() {
         val currentSong = player?.currentMediaItem?.toSong() ?: run {
+            lyricsLoadGeneration++
+            serviceLyricsTrackKey = null
             serviceLyrics = null
             stopLyricsTicker()
             return
         }
 
         if (!lyricsWanted()) {
+            lyricsLoadGeneration++
+            serviceLyricsTrackKey = null
             serviceLyrics = null
             stopLyricsTicker()
             return
         }
 
         val trackDurationMs = (player?.duration ?: 0L).takeIf { it > 0 } ?: 0L
+        val trackKey = listOf(currentSong.videoId, currentSong.title, currentSong.localUri)
+            .joinToString("::")
+
+        // [REBITCHORD-PATCH] 换歌间隙立刻甩掉上一首的词：拉词要走网络，
+        // 不清的话歌词 tick 会继续把上一首的行顶给车机——这就是车机上
+        // 「唱出别的歌」的第二个来源。同一首歌重拉（换源、开开关）不清，
+        // 旧词陪跑到新词到位为止，界面不闪断。
+        if (serviceLyricsTrackKey != null && serviceLyricsTrackKey != trackKey) {
+            serviceLyricsTrackKey = null
+            serviceLyrics = null
+            updateLyricSubtitle()
+        }
 
         serviceLyricsJob?.cancel()
+        val generation = ++lyricsLoadGeneration
+        val requested = currentSong
         serviceLyricsJob = scope.launch(Dispatchers.IO) {
             val localUri = currentSong.localUri
             val embedded = localUri?.let { EmbeddedLyrics.forUri(this@PlaybackService, it) }
@@ -8886,7 +8914,18 @@ class PlaybackService : MediaLibraryService() {
                 lines = found?.lines?.takeIf(EmbeddedLyrics::isSynced) ?: embedded ?: found?.lines
             }
             withContext(Dispatchers.Main) {
+                // [REBITCHORD-PATCH] 晚到的旧请求在这里被拦下：发号之后的
+                // 任何一次换歌/重拉都会推进 generation，号对不上就整包丢弃。
+                // 再核一遍当前播的还是不是发起请求的那首，双保险。
+                if (generation != lyricsLoadGeneration) return@withContext
+                val now = player?.currentMediaItem?.toSong()
+                val stillSame = now != null &&
+                    now.videoId == requested.videoId &&
+                    now.title == requested.title &&
+                    now.localUri == requested.localUri
+                if (!stillSame) return@withContext
                 serviceLyrics = lines
+                serviceLyricsTrackKey = trackKey
                 if (player?.isPlaying == true) {
                     updateLyricSubtitle()
                 }

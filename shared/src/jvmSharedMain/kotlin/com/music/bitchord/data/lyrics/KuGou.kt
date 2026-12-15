@@ -34,7 +34,12 @@ object KuGou {
 
         val candidate = searchSongs(keyword, seconds)?.firstNotNullOfOrNull { hash ->
             searchLyrics(hash = hash)?.firstOrNull()
-        } ?: searchLyrics(keyword = keyword, seconds = seconds)?.firstOrNull()
+        } ?: searchLyrics(keyword = keyword, seconds = seconds)
+            // [REBITCHORD-PATCH] The keyword fallback has no hash to vouch for
+            // it, so the candidate must name the song itself before its words
+            // are trusted. Candidates that report no name pass unchecked —
+            // same leniency as [lyricsTitlesMatch].
+            ?.firstOrNull { lyricsTitlesMatch(keyword.title, it.songname) }
             ?: return@withContext null
 
         val lrc = download(candidate.id, candidate.accesskey) ?: return@withContext null
@@ -46,6 +51,11 @@ object KuGou {
      * [DURATION_TOLERANCE_SECONDS] of the track being played — otherwise the
      * first result for a common title is as likely to be a cover or a remix
      * as the right recording — and ordered closest match first.
+     *
+     * [REBITCHORD-PATCH] Duration alone doesn't settle it: a search for one
+     * song returns other songs of the same length, and the hash picked here
+     * decides whose words get sung. A result must also report the requested
+     * title before its hash is considered.
      */
     private fun searchSongs(keyword: Keyword, seconds: Int): List<String>? {
         val url = "https://mobileservice.kugou.com/api/v3/search/song".toHttpUrl().newBuilder()
@@ -58,6 +68,7 @@ object KuGou {
         val body = lyricsGet(url.toString()) ?: return null
         val response = runCatching { lyricsJson.decodeFromString<SearchSongResponse>(body) }.getOrNull()
         return response?.data?.info.orEmpty()
+            .filter { lyricsTitlesMatch(keyword.title, it.songname) }
             .filter { seconds <= 0 || abs(it.duration - seconds) <= DURATION_TOLERANCE_SECONDS }
             .sortedBy { abs(it.duration - seconds) }
             .map { it.hash }
@@ -109,6 +120,8 @@ object KuGou {
                 append(album)
             }
         },
+        // [REBITCHORD-PATCH] The cleaned title the match checks are run against.
+        title = title.stripParenthetical(),
     )
 
     private fun String.stripParenthetical(): String =
@@ -159,7 +172,7 @@ object KuGou {
     private val STAMPED = Regex("""\[\d{2}:\d{2}\.\d{2,3}].*""")
     private val CREDIT = Regex(""".+][^\[]+[:：].+""")
 
-    private class Keyword(val query: String)
+    private class Keyword(val query: String, val title: String)
 
     @Serializable
     private data class SearchSongResponse(val data: Data? = null) {
@@ -167,14 +180,14 @@ object KuGou {
         data class Data(val info: List<Info> = emptyList())
 
         @Serializable
-        data class Info(val hash: String, val duration: Int = -1)
+        data class Info(val hash: String, val duration: Int = -1, val songname: String? = null)
     }
 
     @Serializable
     private data class SearchLyricsResponse(val candidates: List<Candidate> = emptyList())
 
     @Serializable
-    private data class Candidate(val id: String, val accesskey: String)
+    private data class Candidate(val id: String, val accesskey: String, val songname: String? = null)
 
     @Serializable
     private data class DownloadResponse(val content: String = "")

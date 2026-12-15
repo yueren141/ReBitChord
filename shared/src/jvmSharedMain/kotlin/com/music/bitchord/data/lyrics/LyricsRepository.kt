@@ -2,13 +2,46 @@ package com.music.bitchord.data.lyrics
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
+import java.text.Normalizer
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * [REBITCHORD-PATCH] 防串歌的名字校验：模糊搜索的候选必须报出对得上号的名字
+ * 才能被采信。LRCLIB / KuGou 这类按名字搜的源，在覆盖稀疏的语言（尤其中文）上
+ * 经常把不相干的歌混进结果，只按「时长最近」挑词就会把另一首歌的词唱出去。
+ *
+ * 归一化：NFKC 折叠全角/半角，去空白、去标点（含全角标点与间隔号），统一小写。
+ * 《雪少年 (电影版)》 与 《雪少年》 归一化后同为 「雪少年」。
+ */
+internal fun String.normalizeForLyricsMatch(): String =
+    Normalizer.normalize(this, Normalizer.Form.NFKC)
+        .lowercase()
+        .replace(LYRICS_MATCH_NOISE, "")
+
+private val LYRICS_MATCH_NOISE = Regex("[\\p{IsWhite_Space}\\p{IsPunctuation}\\p{IsSymbol}]")
+
+/**
+ * The requested name and the name a candidate reports for itself are one song.
+ * A source that reports no name at all passes — there is nothing to check —
+ * and so does a candidate whose name contains (or is contained in) the
+ * requested one once trimmed to two characters or more, which keeps edit
+ * variants like「雪少年 (Live)」in play without letting a one-character
+ * coincidence through.
+ */
+internal fun lyricsTitlesMatch(requested: String, answered: String?): Boolean {
+    if (answered.isNullOrBlank()) return true
+    val want = requested.normalizeForLyricsMatch()
+    val got = answered.normalizeForLyricsMatch()
+    if (want.isEmpty() || got.isEmpty()) return true
+    return want == got ||
+        (got.length >= 2 && (want.contains(got) || got.contains(want)))
+}
 
 /**
  * Where the player gets its lyrics.
