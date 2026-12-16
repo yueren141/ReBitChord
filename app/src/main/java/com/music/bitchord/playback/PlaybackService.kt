@@ -1041,6 +1041,14 @@ class PlaybackService : MediaLibraryService() {
     private var carLyricsCurrentLine: String? = null
     private var carLyricsLrcCache: Pair<List<LyricLine>, String>? = null
 
+    // [REBITCHORD-PATCH] 蓝牙（AVRCP）歌词行：按提前 [AVRCP_LYRICS_LEAD_MS]
+    // 的进度取行，与 carLyricsCurrentLine（本地渲染的当前行）分开维护——
+    // AVRCP 元数据从 MediaSession 经蓝牙栈到车机/耳机渲染有 1~2 秒的固定
+    // 滞后，手机端推「现在的行」，那边屏幕上这句已经唱完了。只补偿蓝牙
+    // 标题这条路线；车联卡、悬浮歌词、锁屏歌词都在本地渲染，不提前。
+    @Volatile
+    private var btLyricsCurrentLine: String? = null
+
     // [REBITCHORD-PATCH] 防串歌三件套。拉词是异步的，没有下面这组状态时：
     // ① 快速切歌，旧请求晚到会把上一首的词盖到新歌上；② 换歌到拉到词的
     // 间隙里，tick 仍按上一首的词顶给车机——车机唱出别的歌的两个来源。
@@ -8996,10 +9004,14 @@ class PlaybackService : MediaLibraryService() {
 
     private fun startLyricsTicker() {
         if (lyricsTickerJob?.isActive == true) return
+        // 250ms 采样：歌词行换行的时刻误差最多半个周期。这条 tick 同时供
+        // 同步字幕、悬浮歌词、车联卡与蓝牙标题消费，蓝牙那边还有 2 秒
+        // 提前量在兜（见 AVRCP_LYRICS_LEAD_MS），采样本身越细越不显拖沓；
+        // 每次只是两次 indexOfLast 加字符串比较，开销可以忽略。
         lyricsTickerJob = scope.launch(Dispatchers.Main) {
             while (isActive) {
                 updateLyricSubtitle()
-                delay(500L)
+                delay(250L)
             }
         }
     }
@@ -9077,6 +9089,23 @@ class PlaybackService : MediaLibraryService() {
         }
         val carLineChanged = previousCarLine != carLyricsCurrentLine
 
+        // [REBITCHORD-PATCH] 蓝牙（AVRCP）歌词行：按提前 [AVRCP_LYRICS_LEAD_MS]
+        // 的进度取行，抵消蓝牙栈与车机渲染的传播滞后。换行时同样要发布——
+        // getMediaMetadata 只在元数据广播时被读，不发布就永远停在旧行上。
+        val previousBtLine = btLyricsCurrentLine
+        btLyricsCurrentLine =
+            if (lines != null && lines.isNotEmpty() && btLyricsEnabled &&
+                isBluetoothAudioConnected()
+            ) {
+                val ahead = pos + AVRCP_LYRICS_LEAD_MS
+                val idx = lines.indexOfLast { it.timeMs <= ahead }
+                val line = lines.getOrNull(idx)
+                if (line != null && !line.isGap && line.text.isNotBlank()) line.text else null
+            } else {
+                null
+            }
+        val btLineChanged = previousBtLine != btLyricsCurrentLine
+
         // [REBITCHORD-PATCH] 桌面悬浮歌词与车机歌词键共用同一状态：
         // 行内跟随 carLyricsCurrentLine，空隙/无歌词时回落为「歌名 — 歌手」。
         FloatingLyrics.onTick(carLyricsCurrentLine, currentSong.title, currentSong.artist)
@@ -9093,7 +9122,7 @@ class PlaybackService : MediaLibraryService() {
             },
         )
 
-        if (subtitleText != lastPublishedSubtitle || carLineChanged) {
+        if (subtitleText != lastPublishedSubtitle || carLineChanged || btLineChanged) {
             lastPublishedSubtitle = subtitleText
             // buildUpon() off the metadata that's already playing, not a fresh
             // Builder() — a synced lyric line can advance every second or two,
@@ -9130,15 +9159,18 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * [REBITCHORD-PATCH] 蓝牙歌词上屏：开关打开且蓝牙 A2DP 已连接时返回当前
-     * 歌词行，否则返回 null（SessionPlayer 据此决定是否改写 AVRCP 元数据）。
-     * AVRCP 没有歌词字段，车机蓝牙界面只渲染 title/artist/album——所以
-     * 歌词行走 title 位（见 [SessionPlayer.getMediaMetadata]）。
+     * [REBITCHORD-PATCH] 蓝牙歌词上屏：开关打开且蓝牙音频已连接时返回提前量
+     * 补偿后的歌词行，否则返回 null（SessionPlayer 据此决定是否改写 AVRCP
+     * 元数据）。AVRCP 没有歌词字段，车机蓝牙界面只渲染 title/artist/album
+     * ——所以歌词行走 title 位（见 [SessionPlayer.getMediaMetadata]）。
+     * 行由歌词 tick 按 [AVRCP_LYRICS_LEAD_MS] 的进度提前维护（见
+     * [btLyricsCurrentLine]），这里只读现成状态：getMediaMetadata 在框架
+     * 任意线程被读，不能现场碰 player。
      */
     private fun btLyricLineForAvrcp(): String? {
         if (!btLyricsEnabled) return null
         if (!isBluetoothAudioConnected()) return null
-        return carLyricsCurrentLine
+        return btLyricsCurrentLine
     }
 
     /**
@@ -10874,6 +10906,14 @@ class PlaybackService : MediaLibraryService() {
         const val CAR_KEY_LYRICS_LINE = "ucar.media.metadata.LYRICS_LINE"
         const val CAR_KEY_LYRICS_STATUS = "ucar.media.metadata.LYRICS_STATUS"
         const val CAR_KEY_LYRIC_COMPAT = "android.media.metadata.LYRIC"
+
+        /**
+         * [REBITCHORD-PATCH] 蓝牙（AVRCP）歌词行的提前量。AVRCP 元数据从
+         * MediaSession 经蓝牙协议栈到车机/耳机端渲染，端到端滞后实测在
+         * 1~2 秒量级；手机端按「当前进度 + 2s」取行，上屏时间才对得上
+         * 演唱。只作用于蓝牙标题路线，本地渲染（悬浮/锁屏/车联卡）不补偿。
+         */
+        const val AVRCP_LYRICS_LEAD_MS = 2_000L
         const val MEDIA_ROOT_ID = "root"
         const val MEDIA_RECENTS_ID = "recents"
         const val MEDIA_QUICK_PICKS_ID = "quick_picks"
