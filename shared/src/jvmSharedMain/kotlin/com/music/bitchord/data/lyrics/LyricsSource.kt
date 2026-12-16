@@ -92,6 +92,11 @@ enum class LyricsSource(
         wordSynced = false,
         hidden = true,
     ),
+    NETEASE_CLOUD(
+        label = "NetEase Cloud",
+        detail = "Whole lines from the catalogue module tracks play from — matched on the exact song id",
+        wordSynced = false,
+    ),
     KUGOU(
         label = "KuGou",
         detail = "Whole lines, strong outside the English catalogue",
