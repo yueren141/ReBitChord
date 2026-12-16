@@ -32,9 +32,6 @@ permissions:
 
 jobs:
   build:
-    # [REBITCHORD-PATCH] Desktop builds require the upstream's own server
-    # secrets and are not used by this fork; skip everywhere but upstream.
-    if: github.repository == 'kushagrasinghx/BitChord'
     name: Desktop · ${{ matrix.name }}
     strategy:
       fail-fast: false
@@ -75,19 +72,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # A release ships Listen Together and addon auth, so it needs the real
-      # addresses: the repository secrets VITE_PARTY_SERVER_URL and
-      # BITCHORD_ADDON_AUTH_URL, the values web/app/.env.local holds locally.
-      # Other builds fall back to a placeholder, as the Web workflow does.
-      - name: Check the release settings
-        if: github.event_name == 'release'
-        env:
-          PARTY: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL }}
-          AUTH: ${{ secrets.BITCHORD_ADDON_AUTH_URL }}
-        run: |
-          missing=0
-          if [ -z "$PARTY" ]; then echo "::error::Set the repository secret VITE_PARTY_SERVER_URL before releasing the desktop app."; missing=1; fi
-          if [ -z "$AUTH" ]; then echo "::error::Set the repository secret BITCHORD_ADDON_AUTH_URL before releasing the desktop app."; missing=1; fi
-          exit $missing
+      # addresses (secrets VITE_PARTY_SERVER_URL and BITCHORD_ADDON_AUTH_URL).
+      # This fork ships without them, like its Android build does: the party
+      # server falls back to a placeholder (the address box accepts whatever
+      # the user types) and addon auth stays off.
 
       - name: Version from the release tag
         if: github.event_name == 'release'
@@ -123,7 +111,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BitChord-${{ matrix.name }}
+          name: ReBitChord-${{ matrix.name }}
           path: |
             web/desktop/release/*.exe
             web/desktop/release/*.dmg
@@ -131,6 +119,10 @@ jobs:
             web/desktop/release/*.deb
           if-no-files-found: error
 
+      # Attached under this fork's own name: electron-builder names the files
+      # BitChord-*, the copies carry ReBitChord instead. No auto-updater
+      # matches by name here — the desktop app links to the releases page —
+      # so the rename is cosmetic and safe.
       - name: Attach to the release
         if: github.event_name == 'release'
         working-directory: web/desktop/release
@@ -139,4 +131,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           shopt -s nullglob
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber *.exe *.dmg *.AppImage *.deb
+          for f in *.exe *.dmg *.AppImage *.deb; do
+            cp "$f" "ReBitChord-${f#BitChord-}"
+          done
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber ReBitChord-*
