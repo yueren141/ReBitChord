@@ -10,6 +10,11 @@ import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.TrackMatcher
 import com.music.bitchord.playback.QueueCoordinator.asQueueEntry
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.util.Base64
 
 /** Most AutoPlay-suggested tracks kept queued ahead of the current one at once. */
 const val MAX_QUEUED_AUTOPLAY = 10
@@ -133,19 +138,20 @@ suspend fun loadAutoplayTracks(
 /**
  * Builds a station for a source-backed seed out of the seed's own catalogue.
  *
- * The station is the source's own answer to "more like this": the seed's
- * artist, searched on the very source that is serving the seed, so every track
- * it returns streams the same way the seed does — no YouTube in the path at
- * all. A thin artist answer is topped up from a title search, whose rows can
- * be recordings of the seed's own song, and those are skipped rather than
- * queued: a station that opens with four versions of the song that seeded it
- * has misread its one job.
+ * The station prefers the source's own style radio when the seed carries the
+ * upstream id the convention needs ([sourceRadioQuery]): the module answers
+ * with songs drawn from style playlists around the seed's title, which is
+ * what "songs like this one" means across artists. Only when that comes back
+ * empty does the station fall back to the seed's artist searched on the same
+ * source — same-artist rows stream the same way the seed does, which is
+ * better than no station even though it is the narrower answer.
  *
- * Order inside the station is shuffled. A search ranks by its catalogue's own
- * popularity, and a radio that always opens with the same three songs is not
- * a radio. Existing queue ids are excluded so a top-up cannot repeat what is
- * already playing, and one recording under several ids — the way searches list
- * the same upload twice — is kept to a single row.
+ * Existing queue ids are excluded so a top-up cannot repeat what is already
+ * playing, and one recording under several ids — the way playlists and
+ * searches list the same upload twice — is kept to a single row. Order inside
+ * the station is shuffled: a playlist ranks by its curator's whim and a search
+ * by its catalogue's own popularity, and a radio that always opens with the
+ * same three songs is not a radio.
  */
 suspend fun loadSourceRadioTracks(
     existing: List<Song>,
@@ -173,22 +179,26 @@ suspend fun loadSourceRadioTracks(
         }
     }
 
-    if (seedSong.artist.isNotBlank()) {
+    // The style pass is the station; it is only skipped when the seed carries
+    // no upstream id at all. The same title as the seed is skipped here: a
+    // playlist route still lists covers of the seed's own song, and a station
+    // that opens with other versions of the song that seeded it has misread
+    // its one job.
+    sourceRadioQuery(seedSong.videoId)?.let { query ->
+        collect(
+            runCatching { source.search(query, limit = limit * 2) }.getOrDefault(emptyList()),
+            skipSeedTitle = true,
+        )
+    }
+    // The artist pass is a fallback for sources that don't know the radio
+    // convention (or whose style answer came back empty), not a top-up: a
+    // station padded with the seed's own artist is the answer the style pass
+    // exists to avoid.
+    if (pool.isEmpty() && seedSong.artist.isNotBlank()) {
         collect(
             runCatching { source.search(seedSong.artist, limit = limit * 2) }.getOrDefault(emptyList()),
             skipSeedTitle = false,
         )
-    }
-    if (pool.size < limit) {
-        val query = listOf(seedSong.title, seedSong.artist)
-            .filter { it.isNotBlank() }
-            .joinToString(" ")
-        if (query.isNotBlank()) {
-            collect(
-                runCatching { source.search(query, limit = limit * 2) }.getOrDefault(emptyList()),
-                skipSeedTitle = true,
-            )
-        }
     }
     if (pool.isEmpty()) return emptyList()
 
@@ -207,3 +217,31 @@ private fun recordingKey(title: String, artist: String): String? =
     title.trim().lowercase().takeIf { it.isNotEmpty() }?.let { t ->
         artist.trim().lowercase().takeIf { it.isNotEmpty() }?.let { "$t|$it" } ?: t
     }
+
+/**
+ * The query that asks the seed's source for a style station, or null when the
+ * seed's upstream identity cannot be read.
+ *
+ * Xinghai-style track ids pack `{p, id, name, ...}` as base64url JSON behind
+ * the "xh1." prefix, and the module answers a "radio:<id>||<name>" query with
+ * songs from style playlists around the title. The base64 is unpadded — the
+ * module's own encoder omits it — so it is padded back before decoding. Any
+ * module that doesn't pack ids this way gets null and the artist fallback.
+ */
+private fun sourceRadioQuery(videoId: String): String? {
+    val trackId = SourceRegistry.parseTrackKey(videoId)?.second ?: return null
+    if (!trackId.startsWith(XINGHAI_TRACK_PREFIX)) return null
+    return runCatching {
+        val packed = trackId.substring(XINGHAI_TRACK_PREFIX.length)
+        val padded = packed + "=".repeat((4 - packed.length % 4) % 4)
+        val payload = String(Base64.getUrlDecoder().decode(padded), Charsets.UTF_8)
+        val meta = Json.parseToJsonElement(payload).jsonObject
+        val id = meta["id"]?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
+            ?: return@runCatching null
+        val name = meta["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        if (name.isNotBlank()) "radio:$id||$name" else "radio:$id"
+    }.getOrNull()
+}
+
+private const val XINGHAI_TRACK_PREFIX = "xh1."
