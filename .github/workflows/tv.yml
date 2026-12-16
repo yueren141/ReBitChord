@@ -134,19 +134,18 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          # BitChordTV-<version>.apk is the universal build (the updater takes
-          # it first); BitChordTV-<version>_<abi>.apk are the per-ABI splits.
+          # One APK only: the armeabi-v7a split, as BitChordTV-<version>_
+          # armeabi-v7a.apk — the updater matches the device's ABI suffix
+          # first, and a v7a APK installs on arm64 TVs as well.
           ver="${TAG#v}"
           mkdir -p out
           for f in tv/build/outputs/apk/prod/release/*.apk; do
             case "$f" in
-              *universal*) cp "$f" "out/BitChordTV-${ver}.apk" ;;
               *armeabi-v7a*) cp "$f" "out/BitChordTV-${ver}_armeabi-v7a.apk" ;;
-              *arm64-v8a*) cp "$f" "out/BitChordTV-${ver}_arm64-v8a.apk" ;;
-              *x86_64*) cp "$f" "out/BitChordTV-${ver}_x86_64.apk" ;;
             esac
           done
           ls -la out/
+          [ -n "$(ls out/*.apk 2>/dev/null)" ]
 
       - name: Attach to the release
         env:
