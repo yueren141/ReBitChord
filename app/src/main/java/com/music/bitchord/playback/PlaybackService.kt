@@ -9040,7 +9040,7 @@ class PlaybackService : MediaLibraryService() {
                     // 标题、车联卡、悬浮歌词、锁屏歌词全部冻结在最后一拍——
                     // 歌还在唱而车机永远停在那句，直到切歌或暂停/播放翻转才
                     // 有人重启。半更新的状态无妨，下一拍全部从头重算。
-                    Log.w(TAG, "lyrics tick error", t)
+                    Log.w("BtLyricsTick", "lyrics tick error", t)
                 }
             }
         }
