@@ -9017,22 +9017,24 @@ class PlaybackService : MediaLibraryService() {
 
     private fun startLyricsTicker() {
         if (lyricsTickerJob?.isActive == true) return
-        // [BT_LYRICS_TICK_MS] 采样：歌词行换行的时刻误差最多半个周期。这条
-        // tick 同时供同步字幕、悬浮歌词、车联卡与蓝牙标题消费，蓝牙那边还有
-        // 提前量在兜（见 [btLeadMs]），采样本身越细越不显拖沓；每次只是两次
-        // indexOfLast 加字符串比较，开销可以忽略。
+        // 每拍睡到「下一次换行该发生的时刻」而不是死等固定周期（见
+        // [nextLyricsBeatDelayMs]）：换行发布的检测误差从最多一个周期缩到
+        // 30ms。空闲段（下一行还远）退回 [BT_LYRICS_TICK_MS] 常规节拍，兼顾
+        // 空隙回落的检测与状态刷新；每拍只是两次 indexOfLast 加字符串比较，
+        // 开销可以忽略。
         //
         // 每拍用 elapsedRealtime 量一次实际间隔交给 [noteBtTickGap]：间隔
-        // 超出周期多少，说明系统把这次调度推迟了多少——后台省电节流的直接
+        // 超出预期多少，说明系统把这次调度推迟了多少——后台省电节流的直接
         // 证据，也是蓝牙歌词提前量要自动加上的部分。delay 在被节流时只会
         // 晚醒不会早醒，所以量出来的迟到只多不少。
         lyricsTickerJob = scope.launch(Dispatchers.Main) {
             btLastTickAt = SystemClock.elapsedRealtime()
             while (isActive) {
-                delay(BT_LYRICS_TICK_MS)
+                val intended = nextLyricsBeatDelayMs()
+                delay(intended)
                 val now = SystemClock.elapsedRealtime()
                 try {
-                    noteBtTickGap(now - btLastTickAt)
+                    noteBtTickGap(now - btLastTickAt, intended)
                     btLastTickAt = now
                     updateLyricSubtitle()
                 } catch (t: Throwable) {
@@ -9047,16 +9049,34 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * [REBITCHORD-PATCH] 蓝牙歌词提前量的自动适配。tick 本该每
-     * [BT_LYRICS_TICK_MS] 一拍，实际间隔超出的部分就是这一拍被系统拖慢的量。
-     * 迟到量进指数滑动平均：节流是持续的，快升（40% 权重）跟住；回前台后
-     * tick 恢复准点，慢降（每拍 5%，几秒内回落），避免提前量在前后台切换时
-     * 来回抖。最终提前量 = 固定传播补偿（[AVRCP_LYRICS_LEAD_MS]）+ 迟到量
-     * 平滑值，封顶 [BT_LYRICS_LEAD_MAX_MS]——超过它的节流（深度 Doze 之类）
-     * 无解，提前量再大也只是让整段歌词大幅超前。
+     * [REBITCHORD-PATCH] 距下一拍该醒来的毫秒数。两个消费端的取行时刻里最
+     * 近的那个：蓝牙标题按提前 [btLeadMs] 的进度取行，会在进度到达
+     * 「下一行起始 - 提前量」时换行；车联卡/悬浮/锁屏取当前行，在进度到达
+     * 「下一行起始」时换行。睡到两者最近的时刻，发布与换行几乎零误差；
+     * 下一行还远（> 一个常规周期）就退回常规节拍，最短 30ms 防忙转。
      */
-    private fun noteBtTickGap(gapMs: Long) {
-        val excess = (gapMs - BT_LYRICS_TICK_MS)
+    private fun nextLyricsBeatDelayMs(): Long {
+        val exoPlayer = player ?: return BT_LYRICS_TICK_MS
+        val lines = serviceLyrics ?: return BT_LYRICS_TICK_MS
+        if (lines.isEmpty()) return BT_LYRICS_TICK_MS
+        val pos = crossfade?.loopPositionMs() ?: exoPlayer.currentPosition
+        val nextBoundary = lines.firstOrNull { it.timeMs > pos }?.timeMs
+            ?: return BT_LYRICS_TICK_MS
+        val nearest = minOf(nextBoundary - btLeadMs, nextBoundary) - pos
+        return nearest.coerceIn(30L, BT_LYRICS_TICK_MS)
+    }
+
+    /**
+     * [REBITCHORD-PATCH] 蓝牙歌词提前量的自动适配。tick 本该每 [intendedMs]
+     * 一拍，实际间隔超出的部分就是这一拍被系统拖慢的量。迟到量进指数滑动
+     * 平均：节流是持续的，快升（40% 权重）跟住；回前台后 tick 恢复准点，
+     * 慢降（每拍 5%，几秒内回落），避免提前量在前后台切换时来回抖。最终
+     * 提前量 = 固定传播补偿（[AVRCP_LYRICS_LEAD_MS]）+ 迟到量平滑值，封顶
+     * [BT_LYRICS_LEAD_MAX_MS]——超过它的节流（深度 Doze 之类）无解，提前量
+     * 再大也只是让整段歌词大幅超前。
+     */
+    private fun noteBtTickGap(gapMs: Long, intendedMs: Long) {
+        val excess = (gapMs - intendedMs)
             .coerceIn(0L, BT_LYRICS_LEAD_MAX_MS - AVRCP_LYRICS_LEAD_MS)
             .toDouble()
         val weight = if (excess > btTickLagEma) 0.4 else 0.05
@@ -11008,10 +11028,11 @@ class PlaybackService : MediaLibraryService() {
          * 1~2 秒量级；手机端按「当前进度 + 2s」取行，上屏时间才对得上
          * 演唱。只作用于蓝牙标题路线，本地渲染（悬浮/锁屏/车联卡）不补偿。
          */
-        // 蓝牙歌词：tick 周期、固定传播补偿基线、自动适配的提前量上限。
+        // 蓝牙歌词：常规节拍、固定传播补偿基线、自动适配的提前量上限
+        // （12s：黑屏/后台被深度节流时单拍迟到可到 10s 级，8s 不够兜）。
         const val BT_LYRICS_TICK_MS = 250L
         const val AVRCP_LYRICS_LEAD_MS = 2_000L
-        const val BT_LYRICS_LEAD_MAX_MS = 8_000L
+        const val BT_LYRICS_LEAD_MAX_MS = 12_000L
         const val MEDIA_ROOT_ID = "root"
         const val MEDIA_RECENTS_ID = "recents"
         const val MEDIA_QUICK_PICKS_ID = "quick_picks"
