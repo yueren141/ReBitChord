@@ -1481,7 +1481,9 @@ fun SettingsScreen(
             // 歌词 tick 写入，手机通知栏标题同步变化也可作为生效凭据。
             if (bluetoothLyrics) {
                 val btLyricsStatus by BtLyricsStatus.state.collectAsStateWithLifecycle()
-                val btLyricsStatusText = when (btLyricsStatus) {
+                // 委托属性不能 smart cast，先落到局部值再 when。
+                val btLyricsStatusValue = btLyricsStatus
+                val btLyricsStatusText = when (btLyricsStatusValue) {
                     BtLyricsStatus.Off -> null
                     BtLyricsStatus.NoLyrics ->
                         stringResource(R.string.bluetooth_lyrics_status_no_lyrics)
@@ -1492,7 +1494,7 @@ fun SettingsScreen(
                     // 后台延迟的自适应在跟着系统的节奏走。
                     is BtLyricsStatus.Active ->
                         stringResource(R.string.bluetooth_lyrics_status_active) +
-                            " · +%.1fs".format(btLyricsStatus.leadMs / 1000f)
+                            " · +%.1fs".format(btLyricsStatusValue.leadMs / 1000f)
                 }
                 btLyricsStatusText?.let { statusText ->
                     row("lyrics", "bluetooth", "bt", "status", divided = false) {
