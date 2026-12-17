@@ -9031,9 +9031,17 @@ class PlaybackService : MediaLibraryService() {
             while (isActive) {
                 delay(BT_LYRICS_TICK_MS)
                 val now = SystemClock.elapsedRealtime()
-                noteBtTickGap(now - btLastTickAt)
-                btLastTickAt = now
-                updateLyricSubtitle()
+                try {
+                    noteBtTickGap(now - btLastTickAt)
+                    btLastTickAt = now
+                    updateLyricSubtitle()
+                } catch (t: Throwable) {
+                    // 一拍里抛了异常也不能让这条循环死掉：它一旦退出，蓝牙
+                    // 标题、车联卡、悬浮歌词、锁屏歌词全部冻结在最后一拍——
+                    // 歌还在唱而车机永远停在那句，直到切歌或暂停/播放翻转才
+                    // 有人重启。半更新的状态无妨，下一拍全部从头重算。
+                    Log.w(TAG, "lyrics tick error", t)
+                }
             }
         }
     }
@@ -9094,15 +9102,50 @@ class PlaybackService : MediaLibraryService() {
         updateLyricSubtitle()
     }
 
+    /**
+     * [REBITCHORD-PATCH] 不该顶上单行歌词位的行。两类：
+     *
+     *  - 演唱者标签行——对唱/合唱 LRC 用「邓亦宇：」「TC:」这类一行标记段落
+     *    归属，不是词，还常常一挂就是好几秒（下一段演唱者开口之前）。顶到
+     *    蓝牙标题位就是车机上「卡在这行不动」的直接来源。
+     *  - 词曲信息行——LRCLIB/酷狗等词源的 LRC 头部带着「作词 : xxx」「作曲
+     *    : xxx」「混音母带工程师 : xxx」，网易云源在自己拉词时已经滤过，其他
+     *    源没有；统一在推送层再滤一遍，应用内歌词页不受影响（整页逐行渲染
+     *    时这些行是常规排版）。
+     *
+     * 只影响单行推送面（蓝牙标题、车联卡、悬浮气泡、锁屏、通知副标题），
+     * 判为噪声行视同空隙：蓝牙标题回落原曲名，其余回落「歌名 — 歌手」。
+     */
+    private val speakerLabelRegex = Regex("^[^，。！？、；…\\s（）()]{1,16}[：:]$")
+    private val creditLineRegex = Regex(
+        "^[^：:]{0,10}(作词|填词|作曲|谱曲|编曲|改编|混音|母带|和音|和声|配唱|录音|制作|监制|出品|发行|策划|吉他|贝斯|键盘|弦乐|lyrics?|compos|arrang|produc|mix(ed)?|master(ed)?)[^，。！？]{0,24}[：:]",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private fun isPushNoise(text: String): Boolean {
+        val t = text.trim()
+        if (t.isEmpty() || t.length > 50) return t.isEmpty()
+        return speakerLabelRegex.matches(t) || creditLineRegex.containsMatchIn(t)
+    }
+
     private fun updateLyricSubtitle() {
         val exoPlayer = player ?: return
+        // [REBITCHORD-PATCH] tick 活性自愈：本该每 250ms 跑一次的 tick 若因
+        // 任何原因死了（历史版本里一拍异常就退出），任何事件驱动的本函数调用
+        // ——切歌、seek、开关变化、播放状态翻转——就地把它拉起，不必等下一
+        // 次暂停/播放翻转来救。isPlaying 为假时该停就停，不拉。
+        if (exoPlayer.isPlaying && lyricsWanted() && lyricsTickerJob?.isActive != true) {
+            startLyricsTicker()
+        }
         val currentSong = exoPlayer.currentMediaItem?.toSong() ?: return
         val lines = serviceLyrics
         val pos = crossfade?.loopPositionMs() ?: exoPlayer.currentPosition
         val subtitleText = if (lines != null && lines.isNotEmpty() && AppSettings.syncedLyrics.value) {
             val idx = lines.indexOfLast { it.timeMs <= pos }
             val currentLine = lines.getOrNull(idx)
-            if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank()) {
+            if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank() &&
+                !isPushNoise(currentLine.text)
+            ) {
                 "♪ ${currentLine.text}"
             } else {
                 currentSong.artist
@@ -9120,7 +9163,9 @@ class PlaybackService : MediaLibraryService() {
             val idx = lines.indexOfLast { it.timeMs <= pos }
             val currentLine = lines.getOrNull(idx)
             carLyricsCurrentLine =
-                if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank()) {
+                if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank() &&
+                    !isPushNoise(currentLine.text)
+                ) {
                     currentLine.text
                 } else {
                     null
@@ -9143,7 +9188,13 @@ class PlaybackService : MediaLibraryService() {
                 val ahead = pos + btLeadMs
                 val idx = lines.indexOfLast { it.timeMs <= ahead }
                 val line = lines.getOrNull(idx)
-                if (line != null && !line.isGap && line.text.isNotBlank()) line.text else null
+                if (line != null && !line.isGap && line.text.isNotBlank() &&
+                    !isPushNoise(line.text)
+                ) {
+                    line.text
+                } else {
+                    null
+                }
             } else {
                 null
             }
