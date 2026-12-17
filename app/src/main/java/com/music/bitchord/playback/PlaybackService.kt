@@ -1062,6 +1062,15 @@ class PlaybackService : MediaLibraryService() {
     private var btTickLagEma = 0.0
     private var btLastTickAt = 0L
 
+    // [REBITCHORD-PATCH] 发布延迟的实测值。蓝牙标题某行被发布的理想时刻是
+    // 「进度 + 提前量 恰好越过该行起始」的那一拍；实际发布时进度已经越过了
+    // 多少毫秒，就是这次发布被（调度/节流）拖慢了多少——lag = 进度 + 提前量
+    // − 行起始时间，取行时一次减法就有，无需额外计时。经 EMA 平滑后随
+    // BtLyricsStatus 暴露给设置页诊断行：手机端这半段延迟是实测量，剩下的
+    // 蓝牙传播/车机渲染那半段只能靠现场比对（见 AVRCP_LYRICS_LEAD_MS）。
+    // 只统计正常的前行换行（观测落在 0~5s 内），seek 跳行不进均值。
+    private var btDetectionLagEma = 0.0
+
     // [REBITCHORD-PATCH] 防串歌三件套。拉词是异步的，没有下面这组状态时：
     // ① 快速切歌，旧请求晚到会把上一首的词盖到新歌上；② 换歌到拉到词的
     // 间隙里，tick 仍按上一首的词顶给车机——车机唱出别的歌的两个来源。
@@ -9201,6 +9210,7 @@ class PlaybackService : MediaLibraryService() {
         // [noteBtTickGap]）。换行时同样要发布——getMediaMetadata 只在元数据
         // 广播时被读，不发布就永远停在旧行上。
         val previousBtLine = btLyricsCurrentLine
+        var btLineStartMs = -1L
         btLyricsCurrentLine =
             if (lines != null && lines.isNotEmpty() && btLyricsEnabled &&
                 isBluetoothAudioConnected()
@@ -9211,6 +9221,7 @@ class PlaybackService : MediaLibraryService() {
                 if (line != null && !line.isGap && line.text.isNotBlank() &&
                     !isPushNoise(line.text)
                 ) {
+                    btLineStartMs = line.timeMs
                     line.text
                 } else {
                     null
@@ -9219,6 +9230,16 @@ class PlaybackService : MediaLibraryService() {
                 null
             }
         val btLineChanged = previousBtLine != btLyricsCurrentLine
+
+        // [REBITCHORD-PATCH] 发布延迟实测：这一行理想的发布拍是「进度 + 提前量
+        // 恰好越过行起始」，实际发布时进度越过的毫秒数就是被拖慢的量。只统计
+        // 换到真实歌词行的前行切换，观测钳在 0~5s——seek 跳行带来的大跳不进
+        // 均值。EMA 平滑与 btTickLagEma 同策略（快升慢降）。
+        if (btLineChanged && btLineStartMs >= 0) {
+            val observation = (pos + btLeadMs - btLineStartMs).coerceIn(0L, 5_000L).toDouble()
+            val weight = if (observation > btDetectionLagEma) 0.4 else 0.05
+            btDetectionLagEma += (observation - btDetectionLagEma) * weight
+        }
 
         // [REBITCHORD-PATCH] 桌面悬浮歌词与车机歌词键共用同一状态：
         // 行内跟随 carLyricsCurrentLine，空隙/无歌词时回落为「歌名 — 歌手」。
@@ -9232,7 +9253,7 @@ class PlaybackService : MediaLibraryService() {
                 !AppSettings.bluetoothLyricsEnabled.value -> BtLyricsStatus.Off
                 carLyricsCurrentLine.isNullOrBlank() -> BtLyricsStatus.NoLyrics
                 isBluetoothAudioConnected() ->
-                    BtLyricsStatus.Active(carLyricsCurrentLine, btLeadMs)
+                    BtLyricsStatus.Active(carLyricsCurrentLine, btLeadMs, btDetectionLagEma.toLong())
                 else -> BtLyricsStatus.ActiveNoBt
             },
         )

@@ -1489,12 +1489,17 @@ fun SettingsScreen(
                         stringResource(R.string.bluetooth_lyrics_status_no_lyrics)
                     BtLyricsStatus.ActiveNoBt ->
                         stringResource(R.string.bluetooth_lyrics_status_active_no_bluetooth)
-                    // 生效中附上当前的取行提前量（如 · +2.0s）：固定基线 2 秒，
-                    // 退后台被系统节流时自动涨、回前台回落——这个数在动，说明
-                    // 后台延迟的自适应在跟着系统的节奏走。
-                    is BtLyricsStatus.Active ->
+                    // 生效中附上两组实测数字：+X.Xs 是当前的取行提前量（固定
+                    // 基线 + 后台节流自适应增量），dX.Xs 是发布延迟实测均值
+                    // （理想发布拍与实际发布的差，手机端这半段的拖慢量）。
+                    // d 长期接近 0 而车机仍滞后 → 滞后在蓝牙/车机那半段。
+                    is BtLyricsStatus.Active -> {
+                        val lead = "+%.1fs".format(btLyricsStatusValue.leadMs / 1000f)
+                        val detection = btLyricsStatusValue.detectionMs
+                        val detectionText = if (detection >= 100) " · d%.1fs".format(detection / 1000f) else ""
                         stringResource(R.string.bluetooth_lyrics_status_active) +
-                            " · +%.1fs".format(btLyricsStatusValue.leadMs / 1000f)
+                            " · $lead$detectionText"
+                    }
                 }
                 btLyricsStatusText?.let { statusText ->
                     row("lyrics", "bluetooth", "bt", "status", divided = false) {
