@@ -36,8 +36,13 @@ sealed interface BtLyricsStatus {
      *  AVRCP 标题替换暂不生效——连上车机/耳机蓝牙即自动恢复。 */
     data object ActiveNoBt : BtLyricsStatus
 
-    /** 正在把歌词行顶进 AVRCP 标题。[line] 是当前推送的那一行。 */
-    data class Active(val line: String?) : BtLyricsStatus
+    /**
+     * 正在把歌词行顶进 AVRCP 标题。[line] 是当前推送的那一行；[leadMs] 是
+     * 当前的取行提前量——固定传播补偿基线加上后台节流的自动适配增量（见
+     * PlaybackService.noteBtTickGap），退后台被系统拖慢时这个值会涨，回前台
+     * 几秒内回落。设置页把它展示出来，自适应是在工作而不是猜。
+     */
+    data class Active(val line: String?, val leadMs: Long = 0) : BtLyricsStatus
 
     companion object {
         private val _state = MutableStateFlow<BtLyricsStatus>(Off)

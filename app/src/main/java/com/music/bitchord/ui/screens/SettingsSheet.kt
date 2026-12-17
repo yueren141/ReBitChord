@@ -1487,8 +1487,12 @@ fun SettingsScreen(
                         stringResource(R.string.bluetooth_lyrics_status_no_lyrics)
                     BtLyricsStatus.ActiveNoBt ->
                         stringResource(R.string.bluetooth_lyrics_status_active_no_bluetooth)
+                    // 生效中附上当前的取行提前量（如 · +2.0s）：固定基线 2 秒，
+                    // 退后台被系统节流时自动涨、回前台回落——这个数在动，说明
+                    // 后台延迟的自适应在跟着系统的节奏走。
                     is BtLyricsStatus.Active ->
-                        stringResource(R.string.bluetooth_lyrics_status_active)
+                        stringResource(R.string.bluetooth_lyrics_status_active) +
+                            " · +%.1fs".format(btLyricsStatus.leadMs / 1000f)
                 }
                 btLyricsStatusText?.let { statusText ->
                     row("lyrics", "bluetooth", "bt", "status", divided = false) {

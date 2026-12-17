@@ -1041,13 +1041,26 @@ class PlaybackService : MediaLibraryService() {
     private var carLyricsCurrentLine: String? = null
     private var carLyricsLrcCache: Pair<List<LyricLine>, String>? = null
 
-    // [REBITCHORD-PATCH] 蓝牙（AVRCP）歌词行：按提前 [AVRCP_LYRICS_LEAD_MS]
-    // 的进度取行，与 carLyricsCurrentLine（本地渲染的当前行）分开维护——
-    // AVRCP 元数据从 MediaSession 经蓝牙栈到车机/耳机渲染有 1~2 秒的固定
-    // 滞后，手机端推「现在的行」，那边屏幕上这句已经唱完了。只补偿蓝牙
-    // 标题这条路线；车联卡、悬浮歌词、锁屏歌词都在本地渲染，不提前。
+    // [REBITCHORD-PATCH] 蓝牙（AVRCP）歌词行：按提前 [btLeadMs] 的进度取行，
+    // 与 carLyricsCurrentLine（本地渲染的当前行）分开维护——AVRCP 元数据从
+    // MediaSession 经蓝牙栈到车机/耳机渲染有 1~2 秒的固定滞后，手机端推
+    // 「现在的行」，那边屏幕上这句已经唱完了。只补偿蓝牙标题这条路线；
+    // 车联卡、悬浮歌词、锁屏歌词都在本地渲染，不提前。
     @Volatile
     private var btLyricsCurrentLine: String? = null
+
+    // [REBITCHORD-PATCH] 蓝牙歌词提前量的自动适配。固定 2 秒只抵得了蓝牙栈
+    // 与车机渲染的固定传播滞后；App 退到后台后，系统的省电策略（Doze、
+    // 厂商后台管控）会推迟歌词 tick 的执行——250ms 一次的 tick 被拖到几秒
+    // 才跑一次，行变化就只能等下一次 tick 才发布，车机上就是「这句唱完了
+    // 歌词才出」。提前量因此取「固定传播补偿 + tick 实际迟到量」：tick 晚
+    // 了多少，取行的进度就往前多推多少，发布出去的那一行恰好在车机渲染的
+    // 时刻成为当前行。迟到量经 EMA 平滑——后台节流是持续的，快升跟住；
+    // 回前台 tick 恢复准点后慢降，避免提前量来回抖。由歌词 tick（主线程）
+    // 独占读写，见 [noteBtTickGap] 与 [startLyricsTicker]。
+    private var btLeadMs = AVRCP_LYRICS_LEAD_MS
+    private var btTickLagEma = 0.0
+    private var btLastTickAt = 0L
 
     // [REBITCHORD-PATCH] 防串歌三件套。拉词是异步的，没有下面这组状态时：
     // ① 快速切歌，旧请求晚到会把上一首的词盖到新歌上；② 换歌到拉到词的
@@ -9004,16 +9017,45 @@ class PlaybackService : MediaLibraryService() {
 
     private fun startLyricsTicker() {
         if (lyricsTickerJob?.isActive == true) return
-        // 250ms 采样：歌词行换行的时刻误差最多半个周期。这条 tick 同时供
-        // 同步字幕、悬浮歌词、车联卡与蓝牙标题消费，蓝牙那边还有 2 秒
-        // 提前量在兜（见 AVRCP_LYRICS_LEAD_MS），采样本身越细越不显拖沓；
-        // 每次只是两次 indexOfLast 加字符串比较，开销可以忽略。
+        // [BT_LYRICS_TICK_MS] 采样：歌词行换行的时刻误差最多半个周期。这条
+        // tick 同时供同步字幕、悬浮歌词、车联卡与蓝牙标题消费，蓝牙那边还有
+        // 提前量在兜（见 [btLeadMs]），采样本身越细越不显拖沓；每次只是两次
+        // indexOfLast 加字符串比较，开销可以忽略。
+        //
+        // 每拍用 elapsedRealtime 量一次实际间隔交给 [noteBtTickGap]：间隔
+        // 超出周期多少，说明系统把这次调度推迟了多少——后台省电节流的直接
+        // 证据，也是蓝牙歌词提前量要自动加上的部分。delay 在被节流时只会
+        // 晚醒不会早醒，所以量出来的迟到只多不少。
         lyricsTickerJob = scope.launch(Dispatchers.Main) {
+            btLastTickAt = SystemClock.elapsedRealtime()
             while (isActive) {
+                delay(BT_LYRICS_TICK_MS)
+                val now = SystemClock.elapsedRealtime()
+                noteBtTickGap(now - btLastTickAt)
+                btLastTickAt = now
                 updateLyricSubtitle()
-                delay(250L)
             }
         }
+    }
+
+    /**
+     * [REBITCHORD-PATCH] 蓝牙歌词提前量的自动适配。tick 本该每
+     * [BT_LYRICS_TICK_MS] 一拍，实际间隔超出的部分就是这一拍被系统拖慢的量。
+     * 迟到量进指数滑动平均：节流是持续的，快升（40% 权重）跟住；回前台后
+     * tick 恢复准点，慢降（每拍 5%，几秒内回落），避免提前量在前后台切换时
+     * 来回抖。最终提前量 = 固定传播补偿（[AVRCP_LYRICS_LEAD_MS]）+ 迟到量
+     * 平滑值，封顶 [BT_LYRICS_LEAD_MAX_MS]——超过它的节流（深度 Doze 之类）
+     * 无解，提前量再大也只是让整段歌词大幅超前。
+     */
+    private fun noteBtTickGap(gapMs: Long) {
+        val excess = (gapMs - BT_LYRICS_TICK_MS)
+            .coerceIn(0L, BT_LYRICS_LEAD_MAX_MS - AVRCP_LYRICS_LEAD_MS)
+            .toDouble()
+        val weight = if (excess > btTickLagEma) 0.4 else 0.05
+        btTickLagEma += (excess - btTickLagEma) * weight
+        btLeadMs = (AVRCP_LYRICS_LEAD_MS + btTickLagEma)
+            .toLong()
+            .coerceIn(AVRCP_LYRICS_LEAD_MS, BT_LYRICS_LEAD_MAX_MS)
     }
 
     /**
@@ -9089,15 +9131,16 @@ class PlaybackService : MediaLibraryService() {
         }
         val carLineChanged = previousCarLine != carLyricsCurrentLine
 
-        // [REBITCHORD-PATCH] 蓝牙（AVRCP）歌词行：按提前 [AVRCP_LYRICS_LEAD_MS]
-        // 的进度取行，抵消蓝牙栈与车机渲染的传播滞后。换行时同样要发布——
-        // getMediaMetadata 只在元数据广播时被读，不发布就永远停在旧行上。
+        // [REBITCHORD-PATCH] 蓝牙（AVRCP）歌词行：按提前 [btLeadMs] 的进度
+        // 取行，抵消蓝牙栈与车机渲染的传播滞后，并随后台节流自动加大（见
+        // [noteBtTickGap]）。换行时同样要发布——getMediaMetadata 只在元数据
+        // 广播时被读，不发布就永远停在旧行上。
         val previousBtLine = btLyricsCurrentLine
         btLyricsCurrentLine =
             if (lines != null && lines.isNotEmpty() && btLyricsEnabled &&
                 isBluetoothAudioConnected()
             ) {
-                val ahead = pos + AVRCP_LYRICS_LEAD_MS
+                val ahead = pos + btLeadMs
                 val idx = lines.indexOfLast { it.timeMs <= ahead }
                 val line = lines.getOrNull(idx)
                 if (line != null && !line.isGap && line.text.isNotBlank()) line.text else null
@@ -9117,7 +9160,8 @@ class PlaybackService : MediaLibraryService() {
             when {
                 !AppSettings.bluetoothLyricsEnabled.value -> BtLyricsStatus.Off
                 carLyricsCurrentLine.isNullOrBlank() -> BtLyricsStatus.NoLyrics
-                isBluetoothAudioConnected() -> BtLyricsStatus.Active(carLyricsCurrentLine)
+                isBluetoothAudioConnected() ->
+                    BtLyricsStatus.Active(carLyricsCurrentLine, btLeadMs)
                 else -> BtLyricsStatus.ActiveNoBt
             },
         )
@@ -9163,9 +9207,9 @@ class PlaybackService : MediaLibraryService() {
      * 补偿后的歌词行，否则返回 null（SessionPlayer 据此决定是否改写 AVRCP
      * 元数据）。AVRCP 没有歌词字段，车机蓝牙界面只渲染 title/artist/album
      * ——所以歌词行走 title 位（见 [SessionPlayer.getMediaMetadata]）。
-     * 行由歌词 tick 按 [AVRCP_LYRICS_LEAD_MS] 的进度提前维护（见
-     * [btLyricsCurrentLine]），这里只读现成状态：getMediaMetadata 在框架
-     * 任意线程被读，不能现场碰 player。
+     * 行由歌词 tick 按提前量 [btLeadMs]（固定基线 + 后台节流自动适配，见
+     * [noteBtTickGap]）的进度提前维护（见 [btLyricsCurrentLine]），这里只读
+     * 现成状态：getMediaMetadata 在框架任意线程被读，不能现场碰 player。
      */
     private fun btLyricLineForAvrcp(): String? {
         if (!btLyricsEnabled) return null
@@ -10913,7 +10957,10 @@ class PlaybackService : MediaLibraryService() {
          * 1~2 秒量级；手机端按「当前进度 + 2s」取行，上屏时间才对得上
          * 演唱。只作用于蓝牙标题路线，本地渲染（悬浮/锁屏/车联卡）不补偿。
          */
+        // 蓝牙歌词：tick 周期、固定传播补偿基线、自动适配的提前量上限。
+        const val BT_LYRICS_TICK_MS = 250L
         const val AVRCP_LYRICS_LEAD_MS = 2_000L
+        const val BT_LYRICS_LEAD_MAX_MS = 8_000L
         const val MEDIA_ROOT_ID = "root"
         const val MEDIA_RECENTS_ID = "recents"
         const val MEDIA_QUICK_PICKS_ID = "quick_picks"
