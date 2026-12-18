@@ -12,6 +12,7 @@ import { createCookieWatcher, createDispatcher } from '../../extension/lib/dispa
 import { LYRIC_ORIGINS } from '../../extension/lib/lyricHosts';
 import { installRules } from '../../extension/lib/rules';
 import { installEngine, type RequestContext } from './dnr';
+import { appVersion, exportBackup, importBackup } from './backup';
 import { releaseMemoryWhileHidden } from './memory';
 import { closeToTray, flushDesktopSettings, onSessionEnd, settingsNow, setUpTray } from './tray';
 import { setUpThumbar, type ThumbarController } from './thumbar';
@@ -330,6 +331,17 @@ app.whenReady().then(async () => {
     fromPage(event) ? saveDownload(name, extension, bytes) : null,
   );
   ipcMain.handle('bitchord-downloads:reveal', (event, path: unknown) => (fromPage(event) ? revealDownload(path) : false));
+
+  // Backup & Restore (web/app/src/data/backup.ts): the page builds and
+  // applies the JSON; the dialogs and the disk I/O are all that leave here.
+  ipcMain.handle('bitchord-backup:version', () => appVersion());
+  ipcMain.handle('bitchord-backup:export', (event, name: unknown, content: unknown) =>
+    fromPage(event) && typeof name === 'string' && typeof content === 'string'
+      ? exportBackup(mainWindow, name, content)
+      : null,
+  );
+  ipcMain.handle('bitchord-backup:import', (event) => (fromPage(event) ? importBackup(mainWindow) : null));
+
   ipcMain.handle('bitchord-config:get', (event) => (fromPage(event) ? configGet() : null));
   ipcMain.handle('bitchord-config:set', (event, patch: unknown) => {
     if (!fromPage(event)) return null;

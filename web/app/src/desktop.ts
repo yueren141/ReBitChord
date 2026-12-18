@@ -59,6 +59,15 @@ interface DesktopApi {
     /** Shows a saved file in the file manager (the folder, given null). */
     reveal(path: string | null): Promise<boolean>;
   };
+  /** Backup & Restore's dialogs and disk I/O (web/desktop/src/backup.ts). */
+  backup?: {
+    /** The desktop build's version, for the file's display-only versionName. */
+    version(): Promise<string>;
+    /** Shows a save dialog and writes the file; the path, or saved: false when cancelled. */
+    export(name: string, content: string): Promise<{ saved: boolean; path?: string } | null>;
+    /** Shows an open dialog and reads the file, or says why it couldn't. */
+    import(): Promise<{ picked: false } | { picked: true; content: string } | { picked: true; error: string } | null>;
+  };
   config?: {
     get(): Promise<Record<string, unknown>>;
     set(patch: Record<string, unknown>): Promise<Record<string, unknown>>;
