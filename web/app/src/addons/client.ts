@@ -85,7 +85,7 @@ export function redact(url: string): string {
 }
 
 /** Answers shared while in flight and kept for [ttl] once they succeed (SharedCalls.kt). */
-class SharedCalls<T> {
+export class SharedCalls<T> {
   private readonly entries = new Map<string, { promise: Promise<T>; doneAt: number | null }>();
 
   constructor(private readonly ttlMs: number) {}

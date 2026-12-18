@@ -4,6 +4,7 @@ import { getBridge } from '@/extension/bridge';
 import { trackLog } from '@/playback/trackLog';
 import { AddonClient, AddonNotFound, AddonRejected, AddonUnavailable, endpoint, manifestUrl, normalizeBase, redact } from './client';
 import { displayNameOf, isPlayable, parseManifest, qualityOptions, type AddonManifest, type AddonQualityOption } from './models';
+import { ModuleClient } from '../modules/client';
 
 /**
  * The user's addons (SourceRegistry.kt, addons only: the desktop app's other
@@ -17,6 +18,14 @@ export interface AddonConfig {
   label: string;
   baseUrl: string;
   enabled: boolean;
+  /**
+   * What kind of source this is. An `addon` (the default, for saved lists
+   * that predate modules) is an HTTP server nothing of which runs here; a
+   * `module` is a module-index URL whose JS plugins run on this page
+   * (modules/client.ts). A module's `baseUrl` keeps the index's own address
+   * whole — unlike an addon's, its `.json` suffix is not stripped.
+   */
+  kind?: 'addon' | 'module';
   /** The manifest's `quality` choices as it last said, and the user's pick (null: the first). */
   qualityOptions: AddonQualityOption[];
   pickedQuality: string | null;
@@ -95,13 +104,13 @@ export const lengthSlackSec = () => useAddons.getState().lengthSlackSec;
 
 // ── Clients: one per source, kept while its address and pick are unchanged ──────
 
-const clients = new Map<string, { client: AddonClient; baseUrl: string; picked: string | null }>();
+const clients = new Map<string, { client: AddonClient | ModuleClient; baseUrl: string; picked: string | null }>();
 
-export function clientFor(source: AddonConfig): AddonClient {
+export function clientFor(source: AddonConfig): AddonClient | ModuleClient {
   const held = clients.get(source.id);
   if (held && held.baseUrl === source.baseUrl && held.picked === source.pickedQuality) return held.client;
   held?.client.clear();
-  const client = new AddonClient(source.baseUrl, source.pickedQuality);
+  const client = source.kind === 'module' ? new ModuleClient(source.baseUrl, source.pickedQuality) : new AddonClient(source.baseUrl, source.pickedQuality);
   clients.set(source.id, { client, baseUrl: source.baseUrl, picked: source.pickedQuality });
   return client;
 }
@@ -153,6 +162,7 @@ export function ensureAddonsLoaded(): Promise<void> {
                 id: s.id,
                 label: s.label ?? '',
                 baseUrl: s.baseUrl,
+                kind: s.kind === 'module' ? ('module' as const) : ('addon' as const),
                 enabled: s.enabled !== false,
                 qualityOptions: Array.isArray(s.qualityOptions) ? s.qualityOptions : [],
                 pickedQuality: s.pickedQuality ?? null,
@@ -267,8 +277,35 @@ export async function identifyAddon(raw: string, existing?: AddonConfig): Promis
       const document = parseManifest(await probe.fetchDocument(endpoint(base, [pasted])));
       if (document.id && isPlayable(document)) return fromManifest(document);
     } catch {
-      // Falls through to the search probe.
+      // Falls through to the module-index probe.
     }
+  }
+  // A module-index document: category keys naming JS plugins (modules/client.ts).
+  // Any address is tried once — an index needn't end in .json — and an
+  // HTML or odd answer just falls through to the search probe below.
+  try {
+    const moduleProbe = new ModuleClient(raw.trim());
+    const modules = await moduleProbe.index();
+    const label = modules.length === 1 ? modules[0]!.name : `Module index (${modules.length})`;
+    trackLog.d(`addons: ${redact(parsed.host)} is a module index (${modules.length} module(s))`);
+    return {
+      id: existing?.id ?? crypto.randomUUID(),
+      label,
+      // The index's own address, whole: its file name is how its modules are found.
+      baseUrl: raw.trim(),
+      kind: 'module',
+      enabled: existing?.enabled ?? true,
+      qualityOptions: [
+        { value: 'LOSSLESS', label: 'FLAC (Lossless)' },
+        { value: 'HIGH', label: '320kbps' },
+        { value: 'LOW', label: '128kbps' },
+      ],
+      pickedQuality: ['LOSSLESS', 'HIGH', 'LOW'].includes(existing?.pickedQuality ?? '') ? existing!.pickedQuality : null,
+      bitchordAuth: false,
+    };
+  } catch {
+    // Not an index, or briefly unreachable: falls through to the search
+    // probe, whose failure is the one worth showing.
   }
   try {
     await probe.probeSearch();
@@ -310,7 +347,7 @@ export async function checkHealth(source: AddonConfig): Promise<AddonHealth> {
   try {
     const manifest = await client.manifest();
     recordPolicy(source.id, manifest);
-    if (manifest.requiresBitChordAuth) {
+    if (manifest.requiresBitChordAuth && client instanceof AddonClient) {
       try {
         await client.checkAuth();
       } catch (error) {
