@@ -20,6 +20,7 @@ import { hrefFor } from '@/components/music/links';
 import { isQueueSourceCurrent } from '@/components/music/nowPlayingMatch';
 import { PlayingIndicator } from '@/components/music/PlayingIndicator';
 import { config } from '@/config';
+import { useT } from '@/i18n';
 import { LIBRARY_SECTIONS, type LibrarySection } from '@/data/music/library';
 import { useLibraryPlaylists, useSignedIn } from '@/data/music/queries';
 import { useSpotifyPlaylists } from '@/data/spotify/queries';
@@ -113,13 +114,14 @@ function SectionNavLink({
 }
 
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => void }) {
+  const t = useT();
   return (
     <ul className={list}>
       {items.map(({ to, label, Icon }) => (
         <li key={to}>
           <SectionNavLink to={to} className={item} onNavigate={onNavigate}>
             <Icon size={24} className={icon} />
-            <span className={navLabel}>{label}</span>
+            <span className={navLabel}>{t(label)}</span>
           </SectionNavLink>
         </li>
       ))}
@@ -129,19 +131,20 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => vo
 
 /** Library and Playlists (report §1), once YouTube requests are made as the user. */
 function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
+  const t = useT();
   const playlists = useLibraryPlaylists();
   const activeSource = usePlayer((s) => (s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null));
   const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
   return (
     <>
-      <h2 className={sectionHeader}>Library</h2>
+      <h2 className={sectionHeader}>{t('Library')}</h2>
       <NavList items={LIBRARY} onNavigate={onNavigate} />
-      <h2 className={sectionHeader}>Playlists</h2>
+      <h2 className={sectionHeader}>{t('Playlists')}</h2>
       <ul className={list}>
         <li>
           <SectionNavLink to="/library/playlists" className={item} onNavigate={onNavigate}>
             <AllPlaylistsIcon size={24} className={icon} />
-            <span className={navLabel}>{LIBRARY_SECTIONS.playlists.title}</span>
+            <span className={navLabel}>{t(LIBRARY_SECTIONS.playlists.title)}</span>
           </SectionNavLink>
         </li>
         {playlists.data?.map((playlist) => {
@@ -171,17 +174,18 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
 
 /** Spotify's playlists, once the extension can read them as the user (prompt §7.1). */
 function SpotifyNav({ onNavigate }: { onNavigate: () => void }) {
+  const t = useT();
   const playlists = useSpotifyPlaylists();
   const activeSource = usePlayer((s) => (s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null));
   const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
   return (
     <>
-      <h2 className={sectionHeader}>Spotify</h2>
+      <h2 className={sectionHeader}>{t('Spotify')}</h2>
       <ul className={list}>
         <li>
           <SectionNavLink to="/spotify" end className={item} onNavigate={onNavigate}>
             <AllPlaylistsIcon size={24} className={icon} />
-            <span className={navLabel}>All Spotify Playlists</span>
+            <span className={navLabel}>{t('All Spotify Playlists')}</span>
           </SectionNavLink>
         </li>
         {playlists.data?.map((playlist) => {
@@ -211,6 +215,7 @@ function SpotifyNav({ onNavigate }: { onNavigate: () => void }) {
 
 /** The left glass sidebar (report §1). */
 export function Sidebar() {
+  const t = useT();
   const location = useLocation();
   const navigate = useNavigate();
   const drawerOpen = useUi((s) => s.drawerOpen);
@@ -260,10 +265,10 @@ export function Sidebar() {
               <span className={icon}>
                 <MdOutlineExtension size={18} />
               </span>
-              <span className={navLabel}>BitChord Extension</span>
+              <span className={navLabel}>{t('BitChord Extension')}</span>
               {update.state === 'available' && (
-                <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={`Version ${update.latest.version} is available`}>
-                  Update
+                <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={t('Version {version} is available', { version: update.latest.version })}>
+                  {t('Update')}
                 </span>
               )}
             </SectionNavLink>
@@ -276,15 +281,15 @@ export function Sidebar() {
               </div>
             ) : (
               <a className="inline-flex items-center gap-1 ps-1 type-callout text-primary hover:underline" href={config.androidAppUrl} target="_blank" rel="noreferrer">
-                <span>Get the Android app</span>
+                <span>{t('Get the Android app')}</span>
                 <ArrowUpRight size={14} strokeWidth={2} className="transition-colors duration-200 [color:var(--artist-icon,currentColor)]" />
               </a>
             )}
             <PrefetchNavLink
               to="/settings"
               className="grid size-7 flex-none place-items-center rounded-nav text-secondary hover:bg-quinary hover:text-primary aria-[current=page]:bg-quinary aria-[current=page]:text-primary"
-              aria-label={inSettings ? 'Close Settings' : 'Settings'}
-              title={inSettings ? 'Back to previous page' : 'Settings'}
+              aria-label={inSettings ? t('Close Settings') : t('Settings')}
+              title={inSettings ? t('Back to previous page') : t('Settings')}
               onClick={(e) => {
                 if (inSettings) {
                   e.preventDefault();

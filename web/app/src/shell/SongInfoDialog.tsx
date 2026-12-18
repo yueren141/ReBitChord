@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { formatDuration } from '@/components/music/links';
+import { useT } from '@/i18n';
 import type { Track } from '@/data/music/types';
 import { usePlayer } from '@/state/player';
 import { copyText } from '@/state/toast';
@@ -23,6 +24,7 @@ const close = () => useSongInfo.setState({ track: null });
 
 /** Mounted once in AppShell. */
 export function SongInfoDialog() {
+  const t = useT();
   const track = useSongInfo((s) => s.track);
   const nowPlaying = usePlayer((s) => s.nowPlaying);
 
@@ -46,17 +48,17 @@ export function SongInfoDialog() {
       : null;
   const isAddonSource = track.videoId.startsWith('src:');
   const rows: [string, string | null, boolean?][] = [
-    ['Title', track.title],
-    ['Artists', track.artists.map((a) => a.name).join(', ') || null],
-    ['Album', track.album?.name ?? null],
-    ['Duration', track.durationSec || playing?.durationSec ? formatDuration(track.durationSec ?? playing!.durationSec) : null],
-    ['Plays', track.plays],
-    ['Explicit', track.explicit ? 'Yes' : null],
-    [isAddonSource ? 'Source ID' : 'Video ID', track.videoId, true],
-    ['Playing ID', playing && playing.videoId !== track.videoId ? playing.videoId : null, true],
-    ['Stream', playing ? describeStream(playing) : null],
-    ['Format', playing?.format ?? null],
-    ['Loudness', playing?.loudnessDb != null ? `${playing.loudnessDb.toFixed(1)} dB` : null],
+    [t('Title'), track.title],
+    [t('Artists'), track.artists.map((a) => a.name).join(', ') || null],
+    [t('Album'), track.album?.name ?? null],
+    [t('Duration'), track.durationSec || playing?.durationSec ? formatDuration(track.durationSec ?? playing!.durationSec) : null],
+    [t('Plays'), track.plays],
+    [t('Explicit'), track.explicit ? t('Yes') : null],
+    [isAddonSource ? t('Source ID') : t('Video ID'), track.videoId, true],
+    [t('Playing ID'), playing && playing.videoId !== track.videoId ? playing.videoId : null, true],
+    [t('Stream'), playing ? describeStream(playing) : null],
+    [t('Format'), playing?.format ?? null],
+    [t('Loudness'), playing?.loudnessDb != null ? `${playing.loudnessDb.toFixed(1)} dB` : null],
   ];
 
   return createPortal(
@@ -75,7 +77,7 @@ export function SongInfoDialog() {
         aria-labelledby="song-info-title"
       >
         <h2 id="song-info-title" className="px-5 pt-4 pb-3 text-center text-[17px] leading-[22px] font-bold tracking-[-0.01em]">
-          Song Info
+          {t('Song Info')}
         </h2>
         <dl className="max-h-[min(460px,calc(100vh-160px))] overflow-y-auto px-5 pb-2 [scrollbar-width:none]">
           {rows
@@ -87,8 +89,8 @@ export function SongInfoDialog() {
                 {copyable ? (
                   <button
                     className="-my-1 shrink-0 rounded-full p-1.5 text-white/70 hover:bg-white/12 hover:text-white"
-                    aria-label={`Copy ${label}`}
-                    onClick={() => void copyText(value!, `${label} copied`)}
+                    aria-label={t('Copy {name}', { name: label })}
+                    onClick={() => void copyText(value!, t('{name} copied', { name: label }))}
                   >
                     <Copy size={14} />
                   </button>
@@ -101,7 +103,7 @@ export function SongInfoDialog() {
             className="w-full rounded-[18px] py-2.5 text-[15px] font-semibold text-white hover:bg-white/10"
             onClick={close}
           >
-            Done
+            {t('Done')}
           </button>
         </div>
       </div>
