@@ -16,11 +16,15 @@ import android.net.Uri
 import android.widget.Toast
 import android.os.Bundle
 import android.os.Handler
+import android.os.PowerManager
 import android.os.SystemClock
 import com.music.bitchord.data.TelemetryProvenance
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import android.util.Log
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
@@ -1049,25 +1053,39 @@ class PlaybackService : MediaLibraryService() {
     @Volatile
     private var btLyricsCurrentLine: String? = null
 
-    // [REBITCHORD-PATCH] 蓝牙歌词提前量的自动适配。固定 2 秒只抵得了蓝牙栈
-    // 与车机渲染的固定传播滞后；App 退到后台后，系统的省电策略（Doze、
-    // 厂商后台管控）会推迟歌词 tick 的执行——250ms 一次的 tick 被拖到几秒
-    // 才跑一次，行变化就只能等下一次 tick 才发布，车机上就是「这句唱完了
-    // 歌词才出」。提前量因此取「固定传播补偿 + tick 实际迟到量」：tick 晚
-    // 了多少，取行的进度就往前多推多少，发布出去的那一行恰好在车机渲染的
-    // 时刻成为当前行。迟到量经 EMA 平滑——后台节流是持续的，快升跟住；
-    // 回前台 tick 恢复准点后慢降，避免提前量来回抖。由歌词 tick（主线程）
-    // 独占读写，见 [noteBtTickGap] 与 [startLyricsTicker]。
+    // [REBITCHORD-PATCH] 蓝牙歌词提前量的自动适配。固定基线只抵蓝牙栈与
+    // 车机渲染的固定传播滞后（亮屏且前台 2s；黑屏/后台 7s，依据与拆分理由
+    // 见 [AVRCP_LYRICS_LEAD_BG_MS] 处的实测记录）；App 退到后台后，系统的
+    // 省电策略（Doze、厂商后台管控）会推迟歌词 tick 的执行——250ms 一次的
+    // tick 被拖到几秒才跑一次，行变化就只能等下一次 tick 才发布，车机上就
+    // 是「这句唱完了歌词才出」。提前量因此取「传播补偿基线 + tick 实际迟到
+    // 量」：tick 晚了多少，取行的进度就往前多推多少，发布出去的那一行恰好
+    // 在车机渲染的时刻成为当前行。迟到量经 EMA 平滑——后台节流是持续的，
+    // 快升跟住；回前台 tick 恢复准点后慢降，避免提前量来回抖。由歌词
+    // tick（主线程）独占读写，见 [noteBtTickGap] 与 [startLyricsTicker]。
     private var btLeadMs = AVRCP_LYRICS_LEAD_MS
     private var btTickLagEma = 0.0
     private var btLastTickAt = 0L
+
+    // [REBITCHORD-PATCH] 屏幕亮灭 / App 前后台的进程内镜像：传播半段的实测
+    // 滞后（~7.4s）出现在黑屏/后台场景，亮屏前台仍按 1~2s 量级补偿。「亮屏
+    // 且前台」任一不成立即取大基线。屏幕状态每拍直读 PowerManager（主线程，
+    // 开销可忽略）；前后台由 ProcessLifecycleOwner 观察者维护，首次进 tick
+    // 时安装（见 [observeBtScreenState]）。
+    @Volatile
+    private var btAppOnScreen = true
+    private var btAppScreenObserved = false
+
+    private val btPowerManager: PowerManager? by lazy { getSystemService(PowerManager::class.java) }
 
     // [REBITCHORD-PATCH] 发布延迟的实测值。蓝牙标题某行被发布的理想时刻是
     // 「进度 + 提前量 恰好越过该行起始」的那一拍；实际发布时进度已经越过了
     // 多少毫秒，就是这次发布被（调度/节流）拖慢了多少——lag = 进度 + 提前量
     // − 行起始时间，取行时一次减法就有，无需额外计时。经 EMA 平滑后随
     // BtLyricsStatus 暴露给设置页诊断行：手机端这半段延迟是实测量，剩下的
-    // 蓝牙传播/车机渲染那半段只能靠现场比对（见 AVRCP_LYRICS_LEAD_MS）。
+    // 蓝牙传播/车机渲染那半段它同样量不到（观测里提前量与行起始相消，tick
+    // 准点时恒为 0），只能靠基线分档静态补偿（见 AVRCP_LYRICS_LEAD_MS 与
+    // AVRCP_LYRICS_LEAD_BG_MS）。
     // 只统计正常的前行换行（观测落在 0~5s 内），seek 跳行不进均值。
     private var btDetectionLagEma = 0.0
 
@@ -9078,21 +9096,56 @@ class PlaybackService : MediaLibraryService() {
     /**
      * [REBITCHORD-PATCH] 蓝牙歌词提前量的自动适配。tick 本该每 [intendedMs]
      * 一拍，实际间隔超出的部分就是这一拍被系统拖慢的量。迟到量进指数滑动
-     * 平均：节流是持续的，快升（40% 权重）跟住；回前台后 tick 恢复准点，
-     * 慢降（每拍 5%，几秒内回落），避免提前量在前后台切换时来回抖。最终
-     * 提前量 = 固定传播补偿（[AVRCP_LYRICS_LEAD_MS]）+ 迟到量平滑值，封顶
+     * 平均：节流是持续的，快升（60% 权重）跟住；回前台后 tick 恢复准点，
+     * 慢降（每拍 5%，几秒内回落），避免提前量来回抖。最终提前量 = 传播补偿
+     * 基线（亮屏且前台 [AVRCP_LYRICS_LEAD_MS]，黑屏/后台
+     * [AVRCP_LYRICS_LEAD_BG_MS]，见该常量的实测记录）+ 迟到量平滑值，封顶
      * [BT_LYRICS_LEAD_MAX_MS]——超过它的节流（深度 Doze 之类）无解，提前量
      * 再大也只是让整段歌词大幅超前。
      */
     private fun noteBtTickGap(gapMs: Long, intendedMs: Long) {
+        observeBtScreenState()
+        val base = btLeadBaseMs()
         val excess = (gapMs - intendedMs)
-            .coerceIn(0L, BT_LYRICS_LEAD_MAX_MS - AVRCP_LYRICS_LEAD_MS)
+            .coerceIn(0L, BT_LYRICS_LEAD_MAX_MS - base)
             .toDouble()
-        val weight = if (excess > btTickLagEma) 0.4 else 0.05
+        val weight = if (excess > btTickLagEma) 0.6 else 0.05
         btTickLagEma += (excess - btTickLagEma) * weight
-        btLeadMs = (AVRCP_LYRICS_LEAD_MS + btTickLagEma)
+        btLeadMs = (base + btTickLagEma)
             .toLong()
-            .coerceIn(AVRCP_LYRICS_LEAD_MS, BT_LYRICS_LEAD_MAX_MS)
+            .coerceIn(base, BT_LYRICS_LEAD_MAX_MS)
+    }
+
+    /**
+     * [REBITCHORD-PATCH] 传播补偿基线取哪一档：「亮屏且 App 在前台」两个条件
+     * 都成立才是亮屏场景（实测传播半段 1~2s）；黑屏或切后台任一不成立即视为
+     * 后台场景（实测 ~7.4s，见 [AVRCP_LYRICS_LEAD_BG_MS]）。电表读不到屏幕
+     * 状态（国产 ROM 偶发）时按亮屏处理，宁可小提前量也不冒超前风险。
+     */
+    private fun btLeadBaseMs(): Long =
+        if ((btPowerManager?.isInteractive ?: true) && btAppOnScreen) {
+            AVRCP_LYRICS_LEAD_MS
+        } else {
+            AVRCP_LYRICS_LEAD_BG_MS
+        }
+
+    /**
+     * [REBITCHORD-PATCH] 前后台镜像只装一次观察者：ProcessLifecycleOwner 等待
+     * Activity 重启后再报 onStop，转屏/切页不会误读成退出。回调跑在主线程，
+     * 与 tick 同线程，镜像无需额外同步。
+     */
+    private fun observeBtScreenState() {
+        if (btAppScreenObserved) return
+        btAppScreenObserved = true
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                btAppOnScreen = true
+            }
+
+            override fun onStop(owner: LifecycleOwner) {
+                btAppOnScreen = false
+            }
+        })
     }
 
     /**
@@ -9206,9 +9259,9 @@ class PlaybackService : MediaLibraryService() {
         val carLineChanged = previousCarLine != carLyricsCurrentLine
 
         // [REBITCHORD-PATCH] 蓝牙（AVRCP）歌词行：按提前 [btLeadMs] 的进度
-        // 取行，抵消蓝牙栈与车机渲染的传播滞后，并随后台节流自动加大（见
-        // [noteBtTickGap]）。换行时同样要发布——getMediaMetadata 只在元数据
-        // 广播时被读，不发布就永远停在旧行上。
+        // 取行，抵消蓝牙栈与车机渲染的传播滞后；基线随亮屏/黑屏与前后台切换，
+        // 并随后台节流自动加大（见 [noteBtTickGap]）。换行时同样要发布——
+        // getMediaMetadata 只在元数据广播时被读，不发布就永远停在旧行上。
         val previousBtLine = btLyricsCurrentLine
         var btLineStartMs = -1L
         btLyricsCurrentLine =
@@ -11045,14 +11098,25 @@ class PlaybackService : MediaLibraryService() {
 
         /**
          * [REBITCHORD-PATCH] 蓝牙（AVRCP）歌词行的提前量。AVRCP 元数据从
-         * MediaSession 经蓝牙协议栈到车机/耳机端渲染，端到端滞后实测在
-         * 1~2 秒量级；手机端按「当前进度 + 2s」取行，上屏时间才对得上
+         * MediaSession 经蓝牙协议栈到车机/耳机端渲染，端到端滞后亮屏实测在
+         * 1~2 秒量级；手机端按「当前进度 + 提前量」取行，上屏时间才对得上
          * 演唱。只作用于蓝牙标题路线，本地渲染（悬浮/锁屏/车联卡）不补偿。
+         *
+         * 2026-12-18 视频现场实测（帧级证据）：黑屏下本机车机显示当前歌词行
+         * 迟到约 5.4s——车机自己的时钟在读到 01:12 时才切到「我恨明月高悬
+         * 为何独不照我」，该行 LRC 真实起始是 1:06.81（音频链 offset 61.04s
+         * 独立互证，残差 <0.1s）。即该场景传播+渲染半段约 7.4s，原 2s 固定
+         * 补偿远远不够，而 tick 迟到 EMA 量不到这半段（tick 准点时观测恒为
+         * 0）。基线因此按屏幕状态拆分：亮屏且前台保持 2s，黑屏/后台取
+         * [AVRCP_LYRICS_LEAD_BG_MS]；tick 迟到部分仍按 [noteBtTickGap] 自动
+         * 适配。
          */
-        // 蓝牙歌词：常规节拍、固定传播补偿基线、自动适配的提前量上限
-        // （12s：黑屏/后台被深度节流时单拍迟到可到 10s 级，8s 不够兜）。
+        // 蓝牙歌词：常规节拍、固定传播补偿基线（亮屏/黑屏两档）、自动适配
+        // 的提前量上限（12s：黑屏/后台被深度节流时单拍迟到可到 10s 级，
+        // 8s 不够兜）。
         const val BT_LYRICS_TICK_MS = 250L
         const val AVRCP_LYRICS_LEAD_MS = 2_000L
+        const val AVRCP_LYRICS_LEAD_BG_MS = 7_000L
         const val BT_LYRICS_LEAD_MAX_MS = 12_000L
         const val MEDIA_ROOT_ID = "root"
         const val MEDIA_RECENTS_ID = "recents"
