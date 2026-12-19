@@ -105,7 +105,7 @@ export class ModuleClient {
       const settled = await Promise.allSettled(
         modules.map(async (module) => {
           await this.load(module);
-          const raw = (await runner.callExport(module.id, 'searchTracks', [q, SEARCH_LIMIT, context])) as unknown;
+          const raw = (await runner.callExport(this.baseUrl, module.id, 'searchTracks', [q, SEARCH_LIMIT, context])) as unknown;
           return { module, answer: parseModuleSearch(raw) };
         }),
       );
@@ -149,7 +149,7 @@ export class ModuleClient {
       await this.load(module);
       const context = contextArg(this.pickedQuality);
       trackLog.d(`modules: stream ${redact(this.baseUrl)} id="${parsed.trackId}" quality=${this.pickedQuality ?? ''}`);
-      const answer = parseModuleStream((await runner.callExport(module.id, 'getTrackStreamUrl', [parsed.trackId, this.pickedQuality ?? 'LOSSLESS', context])) as unknown);
+      const answer = parseModuleStream((await runner.callExport(this.baseUrl, module.id, 'getTrackStreamUrl', [parsed.trackId, this.pickedQuality ?? 'LOSSLESS', context])) as unknown);
       const track = answer.track;
       const qualityText = track?.audioQuality ?? '';
       const bitrate = track?.bitrate ?? null;
@@ -174,7 +174,9 @@ export class ModuleClient {
   /** Downloads a module's JS and compiles it, sharing one download between everyone who misses together. */
   private load(module: SpineModuleDescriptor): Promise<true> {
     return this.loads.get(module.id, async () => {
-      if (runner.isLoaded(module.id)) return true;
+      // Compiled under this source's own namespace (runner.ts): another
+      // source's module with the same id is a different module.
+      if (runner.isLoaded(this.baseUrl, module.id)) return true;
       if (!module.download) throw new AddonRejected(`Module ${module.id} names no download`);
       const downloadUrl = /^https?:\/\//i.test(module.download)
         ? module.download
@@ -185,7 +187,7 @@ export class ModuleClient {
       if (response.status !== 200) throw new AddonUnavailable(`HTTP ${response.status} downloading module ${module.id}`);
       if (!response.body.trim()) throw new AddonRejected(`Module ${module.id} answered with an empty file`);
       try {
-        runner.loadModule(module.id, response.body);
+        runner.loadModule(this.baseUrl, module.id, response.body);
       } catch (error) {
         throw new AddonRejected(error instanceof Error ? error.message : String(error));
       }
@@ -215,6 +217,7 @@ export class ModuleClient {
     this.searches.clear();
     this.streams.clear();
     this.loads.clear();
-    for (const module of runner.residentIds()) runner.unload(module);
+    // Only this source's compiled modules: another source's residents are its own.
+    for (const id of runner.residentIds(this.baseUrl)) runner.unload(this.baseUrl, id);
   }
 }

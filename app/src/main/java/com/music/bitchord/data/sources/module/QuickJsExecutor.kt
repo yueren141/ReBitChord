@@ -110,9 +110,17 @@ internal object QuickJsExecutor {
         val inUse = java.util.concurrent.atomic.AtomicInteger()
     }
 
+    /**
+     * Two module sources can each ship a module under the same id — two
+     * "netease" wrappers are the normal case in the LX ecosystem — so pools
+     * are keyed by the owning source's index URL + the module id, and one
+     * source's load never meets the other's engine.
+     */
+    private fun poolKey(namespace: String, moduleId: String): String = "$namespace\u0000$moduleId"
+
     /** Whether [moduleId] still has a live pool, i.e. hasn't been evicted. */
-    fun isLoaded(moduleId: String): Boolean =
-        synchronized(engineLock) { pools.containsKey(moduleId) }
+    fun isLoaded(namespace: String, moduleId: String): Boolean =
+        synchronized(engineLock) { pools.containsKey(poolKey(namespace, moduleId)) }
 
     /**
      * The module fetch client. Redirects are *not* followed here: OkHttp's
@@ -167,9 +175,10 @@ internal object QuickJsExecutor {
 
     // ── Load ─────────────────────────────────────────────────────────────
 
-    suspend fun loadModule(moduleId: String, jsCode: String, fetchBase: String = ""): Result<Unit> {
+    suspend fun loadModule(namespace: String, moduleId: String, jsCode: String, fetchBase: String = ""): Result<Unit> {
+        val key = poolKey(namespace, moduleId)
         val evicted = synchronized(engineLock) {
-            if (pools.containsKey(moduleId)) {
+            if (pools.containsKey(key)) {
                 TrackLog.d(TAG, "QuickJsExecutor.loadModule($moduleId) — ENGINE CACHE HIT")
                 return Result.success(Unit)
             }
@@ -204,7 +213,7 @@ internal object QuickJsExecutor {
                     pool.started = 1
                     pool.made += qjs
                     pool.free.trySend(qjs)
-                    synchronized(engineLock) { pools[moduleId] = pool }
+                    synchronized(engineLock) { pools[key] = pool }
                 }
                 .onFailure { TrackLog.e(TAG, "  ✗ loadModule FAILED for $moduleId: ${it.message}", it) }
                 .map { }
@@ -294,8 +303,8 @@ internal object QuickJsExecutor {
 
     // ── Call ─────────────────────────────────────────────────────────────
 
-    suspend fun callExport(moduleId: String, functionName: String, args: List<String>): Result<String> {
-        val pool = synchronized(engineLock) { pools[moduleId] }
+    suspend fun callExport(namespace: String, moduleId: String, functionName: String, args: List<String>): Result<String> {
+        val pool = synchronized(engineLock) { pools[poolKey(namespace, moduleId)] }
             ?: return Result.failure(IllegalStateException("Module $moduleId is not loaded"))
 
         TrackLog.d(TAG, "QuickJsExecutor.callExport($moduleId, $functionName) args=$args")
@@ -378,20 +387,29 @@ internal object QuickJsExecutor {
 
     // ── Unload ───────────────────────────────────────────────────────────
 
-    fun unload(moduleId: String) {
-        val closing = synchronized(engineLock) { pools.remove(moduleId) }?.made.orEmpty()
+    fun unload(namespace: String, moduleId: String) {
+        val closing = synchronized(engineLock) { pools.remove(poolKey(namespace, moduleId)) }?.made.orEmpty()
         closing.forEach { runCatching { it.close() } }
         TrackLog.d(TAG, "QuickJsExecutor.unload($moduleId)")
     }
 
-    fun unloadAll() {
+    /**
+     * Engines dropped. With a [namespace], only that source's pools — another
+     * source's compiled modules are its own; without one, everything.
+     */
+    fun unloadAll(namespace: String? = null) {
         val all = synchronized(engineLock) {
-            val values = pools.values.flatMap { it.made }
-            pools.clear()
-            values
+            if (namespace == null) {
+                pools.values.flatMap { it.made }.also { pools.clear() }
+            } else {
+                val prefix = "$namespace\u0000"
+                pools.entries.filter { it.key.startsWith(prefix) }
+                    .onEach { pools.remove(it.key) }
+                    .flatMap { it.value.made }
+            }
         }
         all.forEach { runCatching { it.close() } }
-        TrackLog.d(TAG, "QuickJsExecutor.unloadAll()")
+        TrackLog.d(TAG, "QuickJsExecutor.unloadAll(namespace=${namespace ?: "<all>"})")
     }
 
     // ── Code pre-processing ──────────────────────────────────────────────

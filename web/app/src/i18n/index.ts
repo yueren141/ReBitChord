@@ -35,6 +35,13 @@ function savedLanguage(): Language | null {
 
 let current: Language = savedLanguage() ?? systemLanguage() ?? 'en';
 
+/** The document's language tag, kept in step from the first load onward (a
+ * change goes through [setLanguage]; the initial pick happens before any UI
+ * renders, so it sets it here once). */
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = current === 'zh' ? 'zh-CN' : 'en';
+}
+
 const listeners = new Set<() => void>();
 
 /** The active language, for code outside React. */
@@ -125,8 +132,8 @@ const zhEntries: Record<string, string> = {
     '插件是你自己架设或拿到链接的服务器。BitChord 通过普通 HTTP 向它索取歌曲，不会下载或运行任何代码。插件按此顺序被询问，且先于 YouTube Music。',
   'Add an Addon': '添加插件',
   'Point BitChord at an addon server you host or were given a link to': '指向你自己架设或拿到链接的插件服务器',
-  'Paste the addon’s URL, either its root or its manifest.json. BitChord reads what it can search and stream, then asks it for tracks over plain HTTP.':
-    '粘贴插件的 URL（站点根目录或 manifest.json 均可）。BitChord 会读取它的搜索与取流能力，然后通过普通 HTTP 向它索取曲目。也支持模块索引 URL（如洛雪音源转换的 BitChord 模块）。',
+  'Paste the addon’s URL, either its root or its manifest.json. BitChord reads what it can search and stream, then asks it for tracks over plain HTTP. A module index is different: BitChord downloads its JS modules and runs them on this computer — add module sources you trust.':
+    '粘贴插件的 URL（站点根目录或 manifest.json 均可）。BitChord 会读取它的搜索与取流能力，然后通过普通 HTTP 向它索取曲目。模块索引则不同：BitChord 会下载其中的 JS 模块并在本机运行——请只添加你信任的模块源。',
   'Add': '添加',
   'Addon URL': '插件 URL',
   'Outdated addon': '过时的插件',

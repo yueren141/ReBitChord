@@ -238,7 +238,7 @@ function AddAddonDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog
       title={t('Add an Addon')}
-      description={t('Paste the addon’s URL, either its root or its manifest.json. BitChord reads what it can search and stream, then asks it for tracks over plain HTTP.')}
+      description={t('Paste the addon’s URL, either its root or its manifest.json. BitChord reads what it can search and stream, then asks it for tracks over plain HTTP. A module index is different: BitChord downloads its JS modules and runs them on this computer — add module sources you trust.')}
       onClose={onClose}
       onSubmit={submit}
       actions={

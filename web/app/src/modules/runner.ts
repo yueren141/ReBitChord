@@ -145,14 +145,22 @@ interface Resident {
   exports: Record<string, unknown>;
 }
 
-const residents = new Map<string, Resident>();
+/**
+ * Compiled modules, by source then module id (QuickJsExecutor's pool). The
+ * namespace is the source's own identity (its index URL): two module sources
+ * can each ship a module under the same id — two "netease" wrappers are the
+ * normal case in the LX ecosystem — and one source's load must never replace
+ * the other's compiled code, or a stream asked of source A runs source B's
+ * export.
+ */
+const residents = new Map<string, Map<string, Resident>>();
 
 /** Compiles [jsCode] into a resident module, or throws why it can't. */
-export function loadModule(moduleId: string, jsCode: string): void {
+export function loadModule(namespace: string, moduleId: string, jsCode: string): void {
   if (jsCode.length > MAX_MODULE_BYTES) {
     throw new Error(`Module ${moduleId} is ${(jsCode.length / 1024 / 1024).toFixed(1)} MB; the limit is 2 MB`);
   }
-  const held = residents.get(moduleId);
+  const held = residents.get(namespace)?.get(moduleId);
   if (held && held.codeLength === jsCode.length) return;
   const cleanCode = preprocessModuleCode(jsCode);
   let exports: Record<string, unknown>;
@@ -171,20 +179,29 @@ export function loadModule(moduleId: string, jsCode: string): void {
   }
   const names = Object.keys(exports).join(', ');
   trackLog.d(`modules: loaded ${moduleId} (${jsCode.length} chars), exports: [${names}]`);
-  residents.set(moduleId, { id: moduleId, codeLength: jsCode.length, exports });
+  let pool = residents.get(namespace);
+  if (!pool) {
+    pool = new Map();
+    residents.set(namespace, pool);
+  }
+  pool.set(moduleId, { id: moduleId, codeLength: jsCode.length, exports });
 }
 
-export function isLoaded(moduleId: string): boolean {
-  return residents.has(moduleId);
+export function isLoaded(namespace: string, moduleId: string): boolean {
+  return residents.get(namespace)?.has(moduleId) ?? false;
 }
 
-/** Every module id this runner holds, for dropping them when their source goes. */
-export function residentIds(): string[] {
-  return [...residents.keys()];
+/** Every module id this source holds, for dropping them when their source goes. */
+export function residentIds(namespace: string): string[] {
+  return [...(residents.get(namespace)?.keys() ?? [])];
 }
 
-export function unload(moduleId: string): void {
-  residents.delete(moduleId);
+export function unload(namespace: string, moduleId: string): void {
+  const pool = residents.get(namespace);
+  if (!pool) return;
+  pool.delete(moduleId);
+  // An emptied source leaves no husk behind.
+  if (pool.size === 0) residents.delete(namespace);
 }
 
 export function unloadAll(): void {
@@ -192,14 +209,22 @@ export function unloadAll(): void {
 }
 
 /** Whatever a module export returned, as the runner hands it to the client: object or string, as-is. */
-export async function callExport(moduleId: string, functionName: string, args: unknown[]): Promise<unknown> {
-  const resident = residents.get(moduleId);
+export async function callExport(namespace: string, moduleId: string, functionName: string, args: unknown[]): Promise<unknown> {
+  const resident = residents.get(namespace)?.get(moduleId);
   if (!resident) throw new Error(`Module ${moduleId} is not loaded`);
   const fn = resident.exports[functionName];
   if (typeof fn !== 'function') throw new Error(`${functionName} is not a function on module ${moduleId}`);
-  const result = await Promise.race([
-    Promise.resolve(fn(...args)),
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`Module ${moduleId}.${functionName} didn't answer in time`)), CALL_TIMEOUT_MS)),
-  ]);
-  return result;
+  // The timeout's timer must die with the race: a fast answer otherwise leaves
+  // it running for the full window (one leaked timer per call).
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(fn(...args)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Module ${moduleId}.${functionName} didn't answer in time`)), CALL_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

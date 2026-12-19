@@ -2,9 +2,11 @@ import { create } from 'zustand';
 import { config } from '@/config';
 import { getBridge } from '@/extension/bridge';
 import { trackLog } from '@/playback/trackLog';
-import { AddonClient, AddonNotFound, AddonRejected, AddonUnavailable, endpoint, manifestUrl, normalizeBase, redact } from './client';
+import { AddonClient, AddonNotFound, AddonRejected, AddonUnavailable, manifestUrl, normalizeBase, redact } from './client';
 import { displayNameOf, isPlayable, parseManifest, qualityOptions, type AddonManifest, type AddonQualityOption } from './models';
 import { ModuleClient } from '../modules/client';
+import type { SpineModuleDescriptor } from '../modules/models';
+import { parseModuleIndex } from '../modules/models';
 
 /**
  * The user's addons (SourceRegistry.kt, addons only: the desktop app's other
@@ -263,29 +265,7 @@ export async function identifyAddon(raw: string, existing?: AddonConfig): Promis
       bitchordAuth: manifest.requiresBitChordAuth,
     };
   };
-
-  let firstFailure: unknown = null;
-  try {
-    return fromManifest(await probe.manifest());
-  } catch (error) {
-    firstFailure = error;
-  }
-  // A manifest under another name: the document that was pasted.
-  const pasted = parsed.pathname.split('/').pop() ?? '';
-  if (/\.json$/i.test(pasted) && pasted.toLowerCase() !== 'manifest.json') {
-    try {
-      const document = parseManifest(await probe.fetchDocument(endpoint(base, [pasted])));
-      if (document.id && isPlayable(document)) return fromManifest(document);
-    } catch {
-      // Falls through to the module-index probe.
-    }
-  }
-  // A module-index document: category keys naming JS plugins (modules/client.ts).
-  // Any address is tried once — an index needn't end in .json — and an
-  // HTML or odd answer just falls through to the search probe below.
-  try {
-    const moduleProbe = new ModuleClient(raw.trim());
-    const modules = await moduleProbe.index();
+  const fromModuleIndex = (modules: SpineModuleDescriptor[]): AddonConfig => {
     const label = modules.length === 1 ? modules[0]!.name : `Module index (${modules.length})`;
     trackLog.d(`addons: ${redact(parsed.host)} is a module index (${modules.length} module(s))`);
     return {
@@ -303,9 +283,55 @@ export async function identifyAddon(raw: string, existing?: AddonConfig): Promis
       pickedQuality: ['LOSSLESS', 'HIGH', 'LOW'].includes(existing?.pickedQuality ?? '') ? existing!.pickedQuality : null,
       bitchordAuth: false,
     };
-  } catch {
-    // Not an index, or briefly unreachable: falls through to the search
-    // probe, whose failure is the one worth showing.
+  };
+
+  let firstFailure: unknown = null;
+
+  // A document pasted by name (an addon manifest under another name, or a
+  // module index): fetched once, then tried against both parsers. Guessing
+  // the kind first and fetching again per guess cost two extra fetches of
+  // the same file.
+  const pasted = parsed.pathname.split('/').pop() ?? '';
+  const isDocument = /\.json$/i.test(pasted) && pasted.toLowerCase() !== 'manifest.json';
+  if (isDocument) {
+    let document: unknown = null;
+    try {
+      document = await probe.fetchDocument(parsed.toString());
+    } catch (error) {
+      if (firstFailure === null) firstFailure = error;
+    }
+    if (document !== null) {
+      try {
+        const manifest = parseManifest(document);
+        if (manifest.id && isPlayable(manifest)) return fromManifest(manifest);
+      } catch {
+        // Not an addon manifest; the module-index parse below decides.
+      }
+      try {
+        const modules = parseModuleIndex(document);
+        if (modules.length) return fromModuleIndex(modules);
+        if (firstFailure === null) firstFailure = new AddonRejected('That JSON lists no module under a "category:" key');
+      } catch {
+        // An index the parser refused; the probes below say what did answer.
+      }
+    }
+  } else {
+    // The manifest first: a root paste points at a server, not a document.
+    try {
+      return fromManifest(await probe.manifest());
+    } catch (error) {
+      if (firstFailure === null) firstFailure = error;
+    }
+    // A module-index document: category keys naming JS plugins (modules/client.ts).
+    // Any address is tried once — an index needn't end in .json — and an
+    // HTML or odd answer just falls through to the search probe below.
+    try {
+      const moduleProbe = new ModuleClient(raw.trim());
+      return fromModuleIndex(await moduleProbe.index());
+    } catch {
+      // Not an index, or briefly unreachable: falls through to the search
+      // probe, whose failure is the one worth showing.
+    }
   }
   try {
     await probe.probeSearch();
@@ -315,7 +341,9 @@ export async function identifyAddon(raw: string, existing?: AddonConfig): Promis
     // The manifest's failure says more than the probe's.
   }
   if (firstFailure instanceof AddonRejected || firstFailure instanceof AddonUnavailable) throw firstFailure;
-  if (firstFailure instanceof AddonNotFound) throw new AddonRejected(`Nothing at ${manifestUrl(base).replace(/\?.*$/, '')}`);
+  if (firstFailure instanceof AddonNotFound) {
+    throw new AddonRejected(`Nothing at ${isDocument ? parsed.toString() : manifestUrl(base).replace(/\?.*$/, '')}`);
+  }
   throw new AddonUnavailable('Nothing answered at that address');
 }
 
@@ -323,11 +351,25 @@ export async function identifyAddon(raw: string, existing?: AddonConfig): Promis
  * The address another configured addon already uses, or null. Scheme and host
  * compared without case; the path and query with it, since either can hold a
  * token and two tokens differing in case are two credentials.
+ *
+ * A named document (a module index, or a manifest published under its own
+ * file name) compares whole: its file name is part of what it is, and an
+ * addon on the same host must not shadow a module index sitting next to it.
+ * An addon's own manifest.json is the server's standard name, so it still
+ * compares equal to the bare root, as before.
  */
 export function duplicateOf(raw: string, exceptId?: string): AddonConfig | null {
+  const isNamedDocument = (value: string) => {
+    try {
+      const name = new URL(value.trim()).pathname.split('/').pop() ?? '';
+      return /\.json$/i.test(name) && name.toLowerCase() !== 'manifest.json';
+    } catch {
+      return false;
+    }
+  };
   const canonical = (value: string) => {
     try {
-      const u = new URL(normalizeBase(value));
+      const u = new URL(isNamedDocument(value) ? value.trim() : normalizeBase(value));
       return `${u.protocol}//${u.host.toLowerCase()}${u.pathname.replace(/\/+$/, '')}${u.search}`;
     } catch {
       return value.trim();

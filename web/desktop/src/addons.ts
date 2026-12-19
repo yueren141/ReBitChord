@@ -336,6 +336,37 @@ const USER_AGENT = () => `BitChord/v${app.getVersion()} (desktop; ${process.plat
  * final and says why. Everything else (404, 429, 5xx) goes back to the page,
  * whose client reads them (addons/client.ts).
  */
+/** The body as text, refusing anything past [MAX_BODY_BYTES]. Everything an
+ * addon or module asks for is a search answer, a manifest or a module JS —
+ * kilobytes to a couple of megabytes — so a hostile or runaway server used
+ * to be read whole into the main process before any size check ran. */
+const MAX_BODY_BYTES = 16 * 1024 * 1024;
+
+async function bodyTextCapped(response: Response): Promise<string> {
+  const declared = Number(response.headers.get('content-length') ?? NaN);
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    await response.body?.cancel().catch(() => {});
+    throw new AddonError(`The answer is ${Math.round(declared / 1024 / 1024)} MB; BitChord reads at most ${Math.round(MAX_BODY_BYTES / 1024 / 1024)} MB`, 'network');
+  }
+  const reader = response.body?.getReader();
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new AddonError(`The answer grew past ${Math.round(MAX_BODY_BYTES / 1024 / 1024)} MB; BitChord stops reading there`, 'network');
+    }
+    chunks.push(value);
+  }
+  // Concatenate before decoding, so a multi-byte character split across
+  // chunks survives.
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString('utf8');
+}
+
 async function addonFetch(params: AddonFetchParams): Promise<AddonFetchResult> {
   let url: URL;
   try {
@@ -381,7 +412,7 @@ async function addonFetch(params: AddonFetchParams): Promise<AddonFetchResult> {
     }
     const out: Record<string, string> = {};
     response.headers.forEach((value, key) => (out[key] = value));
-    return { status: response.status, headers: out, body: await response.text(), bodyEncoding: 'text', url: response.url || url.toString(), authed: auth };
+    return { status: response.status, headers: out, body: await bodyTextCapped(response), bodyEncoding: 'text', url: response.url || url.toString(), authed: auth };
   }
 }
 

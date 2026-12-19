@@ -86,23 +86,42 @@ describe('runner', () => {
   `;
 
   it('compiles a module once and keeps its state between calls', async () => {
-    loadModule('test-module', code);
-    const first = (await callExport('test-module', 'searchTracks', ['q', 20, { settings: {} }])) as { tracks: { id: string }[] };
-    const second = (await callExport('test-module', 'searchTracks', ['q', 20, { settings: {} }])) as { tracks: { id: string }[] };
+    loadModule('https://index.test/x.json', 'test-module', code);
+    const first = (await callExport('https://index.test/x.json', 'test-module', 'searchTracks', ['q', 20, { settings: {} }])) as { tracks: { id: string }[] };
+    const second = (await callExport('https://index.test/x.json', 'test-module', 'searchTracks', ['q', 20, { settings: {} }])) as { tracks: { id: string }[] };
     expect(first.tracks[0]!.id).toBe('r1');
     expect(second.tracks[0]!.id).toBe('r2'); // the module's own counter survived the call
     unloadAll();
   });
 
   it('reads the quality from the context the host hands over', async () => {
-    loadModule('test-module', code);
-    const answer = (await callExport('test-module', 'getTrackStreamUrl', ['42', '', contextShape('HIGH')])) as { streamUrl: string };
+    loadModule('https://index.test/x.json', 'test-module', code);
+    const answer = (await callExport('https://index.test/x.json', 'test-module', 'getTrackStreamUrl', ['42', '', contextShape('HIGH')])) as { streamUrl: string };
     expect(answer.streamUrl).toBe('https://cdn/42/HIGH.flac');
     unloadAll();
   });
 
   it('refuses to call a module that was not loaded', async () => {
-    await expect(callExport('no-such-module', 'searchTracks', [])).rejects.toThrow(/not loaded/);
+    await expect(callExport('https://index.test/x.json', 'no-such-module', 'searchTracks', [])).rejects.toThrow(/not loaded/);
+  });
+
+  it('keeps two sources\' same-id modules apart', async () => {
+    // Two indexes shipping a module under one id: loading one must never
+    // replace the other's compiled code (each source's export is its own).
+    const other = code.replace("'r' + calls", "'s' + calls");
+    loadModule('https://index.test/x.json', 'shared-id', code);
+    loadModule('https://other.test/y.json', 'shared-id', other);
+    const fromX = (await callExport('https://index.test/x.json', 'shared-id', 'searchTracks', ['q', 20, { settings: {} }])) as { tracks: { id: string }[] };
+    const fromY = (await callExport('https://other.test/y.json', 'shared-id', 'searchTracks', ['q', 20, { settings: {} }])) as { tracks: { id: string }[] };
+    expect(fromX.tracks[0]!.id).toBe('r1');
+    expect(fromY.tracks[0]!.id).toBe('s1');
+    // Clearing one source leaves the other's compiled module alive.
+    const { unload, isLoaded, residentIds } = await import('./runner');
+    unload('https://index.test/x.json', 'shared-id');
+    expect(isLoaded('https://index.test/x.json', 'shared-id')).toBe(false);
+    expect(isLoaded('https://other.test/y.json', 'shared-id')).toBe(true);
+    expect(residentIds('https://other.test/y.json')).toEqual(['shared-id']);
+    unloadAll();
   });
 
   const contextShape = (quality: string) => ({ settings: { quality: { value: quality } } });

@@ -43,9 +43,11 @@ internal fun redactModuleUrl(url: String): String =
  * The transport deliberately excludes the ambient WebDAV credential.
  *
  * One instance should be held per [ModuleSource] config so that loaded
- * engines survive across successive search calls.
+ * engines survive across successive search calls. [namespace] identifies the
+ * owning source (its index URL) to [QuickJsExecutor]: two sources can each
+ * ship a module under the same id, and their engines must not mix.
  */
-class ModuleManager {
+class ModuleManager(private val namespace: String = "") {
 
     private val json = Json {
         isLenient = true
@@ -200,12 +202,12 @@ class ModuleManager {
     ): Result<LoadedModule> = withContext(Dispatchers.IO) {
         val cached = loadedModules[module.id]
         if (cached != null) {
-            if (QuickJsExecutor.isLoaded(module.id)) {
+            if (QuickJsExecutor.isLoaded(namespace, module.id)) {
                 TrackLog.d(TAG, "▶ loadModule(${module.id}) — CACHE HIT")
                 return@withContext Result.success(cached)
             }
             val revived = QuickJsExecutor
-                .loadModule(module.id, cached.jsCode, cached.baseUrl)
+                .loadModule(namespace, module.id, cached.jsCode, cached.baseUrl)
                 .map { cached }
             if (revived.isSuccess) return@withContext revived
             loadedModules.remove(module.id)
@@ -241,7 +243,7 @@ class ModuleManager {
             }
             val baseUrl = downloadUrl.substringBeforeLast("/")
 
-            QuickJsExecutor.loadModule(module.id, jsCode, baseUrl).getOrThrow()
+            QuickJsExecutor.loadModule(namespace, module.id, jsCode, baseUrl).getOrThrow()
 
             val loaded = LoadedModule(module = module, jsCode = jsCode, baseUrl = baseUrl)
             loadedModules[module.id] = loaded
@@ -280,6 +282,7 @@ class ModuleManager {
         TrackLog.d(TAG, "▶ searchTracks() module=${loaded.module.id} query=\"$query\" limit=$limit")
         runCatching {
             val result = QuickJsExecutor.callExport(
+                namespace = namespace,
                 moduleId = loaded.module.id,
                 functionName = "searchTracks",
                 args = listOf(JsLiteral.encode(query), limit.toString(), contextArg),
@@ -326,6 +329,7 @@ class ModuleManager {
         TrackLog.d(TAG, "▶ getStreamUrl() module=${loaded.module.id} trackId=$trackId quality=$quality")
         runCatching {
             val result = QuickJsExecutor.callExport(
+                namespace = namespace,
                 moduleId = loaded.module.id,
                 functionName = "getTrackStreamUrl",
                 args = listOf(JsLiteral.encode(trackId), JsLiteral.encode(quality), contextArg),
@@ -378,7 +382,7 @@ class ModuleManager {
 
     fun unloadModule(moduleId: String) {
         loadedModules.remove(moduleId)
-        QuickJsExecutor.unload(moduleId)
+        QuickJsExecutor.unload(namespace, moduleId)
     }
 
     /**
@@ -395,7 +399,7 @@ class ModuleManager {
         loads.clear()
         searches.clear()
         streams.clear()
-        QuickJsExecutor.unloadAll()
+        QuickJsExecutor.unloadAll(namespace)
     }
 
     private companion object {

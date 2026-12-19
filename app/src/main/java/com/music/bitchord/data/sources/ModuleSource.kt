@@ -41,9 +41,11 @@ class ModuleSource(
      * One manager per source instance. The manager's in-memory module cache
      * survives across successive search calls on the same instance, which is
      * what keeps the QuickJS engines alive between a search and the stream
-     * call for a result it returned.
+     * call for a result it returned. The index URL namespaces this source's
+     * engines in [QuickJsExecutor]: another source's module with the same id
+     * is a different module.
      */
-    private val manager = ModuleManager()
+    private val manager = ModuleManager(config.baseUrl)
 
     // ── Health ────────────────────────────────────────────────────────────
 
