@@ -119,8 +119,13 @@ android {
         abi {
             isEnable = true
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86_64")
-            isUniversalApk = true
+            // The arm64-v8a split is the only build the release carries: every
+            // phone this fork runs on is 64-bit ARM, and the universal APK and
+            // the 32-bit/x86_64 splits just doubled what gets uploaded and
+            // what the updater has to tell apart. TV keeps its own splits
+            // (tv/build.gradle.kts) — TV boxes are still 32-bit.
+            include("arm64-v8a")
+            isUniversalApk = false
         }
     }
 
