@@ -43,8 +43,13 @@ jobs:
 
       - run: chmod +x gradlew
 
+      # The phone's unit-test task only compiles the shared module, it never
+      # runs its suite — every test in shared/ has been compiling unverified.
+      # jvmTest is the JVM target's own run, the same 172 tests this repo
+      # trusts for lyrics parsing, credits, presence and now the NetEase
+      # song-info matcher.
       - name: Tests
-        run: ./gradlew testDevDebugUnitTest
+        run: ./gradlew testDevDebugUnitTest :shared:jvmTest
 
       - name: Build the dev APK
         run: ./gradlew assembleDevDebug
