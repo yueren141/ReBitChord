@@ -20,7 +20,7 @@ export function MobileTopBar() {
         to="/home"
         state={{ restoreScroll: true }}
         className="inline-flex items-center gap-1.5 justify-self-center type-[700_16px/20px]"
-        aria-label="BitChord, Home"
+        aria-label={t('BitChord, Home')}
         onClick={(e) => {
           if (location.pathname === '/home') {
             e.preventDefault();

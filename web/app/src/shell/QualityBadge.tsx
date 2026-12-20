@@ -1,6 +1,7 @@
 import { Headphones } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useUpgrades } from '@/addons/upgrade';
+import { useT } from '@/i18n';
 import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { qualityOf } from './quality';
@@ -152,7 +153,7 @@ const shine: CSSProperties = {
   color: 'transparent',
 };
 
-const LABELS = {
+const LABEL_KEYS = {
   upgrading: 'Upgrading quality',
   dolby: 'Dolby Atmos',
   'hi-res': 'Hi-Res Lossless',
@@ -165,6 +166,7 @@ const LABELS = {
  * icon indicator inside the miniplayer (`compact`).
  */
 export function QualityBadge({ className = '', compact = false }: { className?: string; compact?: boolean }) {
+  const t = useT();
   const stream = usePlayer((s) => s.nowPlaying?.stream ?? null);
   const videoId = usePlayer((s) => s.nowPlaying?.videoId ?? null);
   const mixing = usePlayer((s) => s.mixing);
@@ -173,7 +175,7 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
   if (!quality) return null;
   const confirmed = quality === 'dolby' || quality === 'hi-res' || quality === 'lossless';
   const upgradingWave = quality === 'upgrading';
-  const label = LABELS[quality];
+  const label = t(LABEL_KEYS[quality]);
 
   const iconClass = compact
     ? confirmed || upgradingWave
@@ -203,8 +205,8 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
         type="button"
         onClick={openPipeline}
         className={`pointer-events-auto inline-flex shrink-0 animate-enter motion-reduce:animate-none cursor-pointer items-center rounded-xs transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40 active:scale-95 ${className}`}
-        title={`${label} — Audio Pipeline`}
-        aria-label={`${label} — Open Audio Pipeline`}
+        title={t('{label} — Audio Pipeline', { label })}
+        aria-label={t('{label} — Open Audio Pipeline', { label })}
         aria-haspopup="dialog"
       >
         {glyph}
@@ -217,8 +219,8 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
       type="button"
       onClick={openPipeline}
       className={`pointer-events-auto inline-flex animate-enter motion-reduce:animate-none cursor-pointer items-center gap-1 rounded-xs whitespace-nowrap transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40 active:scale-[0.98] ${className}`}
-      title={`${label} — Audio Pipeline`}
-      aria-label={`${label} — Open Audio Pipeline`}
+      title={t('{label} — Audio Pipeline', { label })}
+      aria-label={t('{label} — Open Audio Pipeline', { label })}
       aria-haspopup="dialog"
     >
       {glyph}

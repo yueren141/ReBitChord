@@ -8,6 +8,7 @@ import { Outlet } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { config } from '@/config';
 import { useExtension } from '@/extension/useExtension';
+import { useT } from '@/i18n';
 import { isMobileBrowser } from '@/lib/platform';
 import { useUi } from '@/state/ui';
 import { startConfigSync } from '@/desktopConfigSync';
@@ -98,14 +99,15 @@ export function AppShell() {
   }, []);
 
   let banner = null;
+  const t = useT();
   if (mobile) {
     banner = (
       <Banner
-        title="BitChord is better in the app."
-        detail="Phone browsers can’t run the BitChord extension. The Android app has everything."
+        title={t('BitChord is better in the app.')}
+        detail={t('Phone browsers can’t run the BitChord extension. The Android app has everything.')}
         action={
           <a className={bannerButtonClass} href={config.androidAppUrl} target="_blank" rel="noreferrer">
-            Get the App
+            {t('Get the App')}
           </a>
         }
       />
@@ -113,11 +115,11 @@ export function AppShell() {
   } else if (extension.state === 'missing' && !bannerDismissed) {
     banner = (
       <Banner
-        title="Play YouTube Music with the BitChord extension."
-        detail="Playback, YouTube Music sign-in, Spotify and Discord need the extension. Addons and lyrics work without it."
+        title={t('Play YouTube Music with the BitChord extension.')}
+        detail={t('Playback, YouTube Music sign-in, Spotify and Discord need the extension. Addons and lyrics work without it.')}
         action={
           <PrefetchLink className={bannerButtonClass} to="/extension">
-            Get the Extension
+            {t('Get the Extension')}
           </PrefetchLink>
         }
         onDismiss={dismissBanner}

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { useUpgrades } from '@/addons/upgrade';
 import { config } from '@/config';
 import { desktop } from '@/desktop';
+import { t, useLanguage } from '@/i18n';
 import { getAudioPipelineRuntime, usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { buildAudioPipeline, calculateStageActivation, type PipelineStageId } from './audioPipeline';
@@ -22,7 +23,7 @@ const STAGE_ICONS: Record<PipelineStageId, typeof FileText> = {
 
 function cleanDeviceLabel(raw: string): string {
   // Chromium prefixes OS default device names with "Default - " or "Communications - ".
-  return raw.replace(/^Default\s*-\s*/i, '').trim() || 'System Default';
+  return raw.replace(/^Default\s*-\s*/i, '').trim() || t('System Default');
 }
 
 function useOutputDeviceLabel(open: boolean, sinkId: string | null): string | null {
@@ -211,6 +212,7 @@ function drawSignalCanvas(
 }
 
 function AudioPipelineModal() {
+  const language = useLanguage();
   const close = () => useUi.getState().setAudioPipelineOpen(false);
   const pushModalDepth = useUi((s) => s.pushModalDepth);
   const popModalDepth = useUi((s) => s.popModalDepth);
@@ -267,7 +269,7 @@ function AudioPipelineModal() {
         platform: desktop?.platform ?? null,
         isDesktop: config.desktop,
       }),
-    [nowPlaying, upgrading, runtime, volume, muted, crossfadeSec, automix, automixBars, mixing, outputDeviceLabel],
+    [nowPlaying, upgrading, runtime, volume, muted, crossfadeSec, automix, automixBars, mixing, outputDeviceLabel, language],
   );
 
   // Refs for measuring the 5 stage icon centers and driving canvas + label activation without React re-renders.
@@ -449,7 +451,7 @@ function AudioPipelineModal() {
       >
         <div className="px-5 pt-4 pb-3 text-center">
           <h2 id="audio-pipeline-title" className="text-[17px] leading-[22px] font-bold tracking-[-0.01em] text-white">
-            Audio Pipeline
+            {t('Audio Pipeline')}
           </h2>
           <p id="audio-pipeline-subtitle" className="mt-1 truncate text-[13px] leading-[18px] text-white/75">
             {model.subtitle}
@@ -592,7 +594,7 @@ function AudioPipelineModal() {
           autoFocus
           className="w-full cursor-pointer py-3.5 text-[16px] leading-[22px] font-semibold text-white transition-colors hover:bg-white/8 focus-visible:bg-white/10 focus-visible:outline-none active:bg-white/12"
         >
-          Done
+          {t('Done')}
         </button>
       </div>
     </div>,

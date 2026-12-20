@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { VolumeIcon } from '@/components/icons/Transport';
+import { useT } from '@/i18n';
 import { usePlayer } from '@/state/player';
 import { nextVolumeFromWheel } from './wheelVolume';
 
@@ -67,6 +68,7 @@ function useVolumeWheel(onStep: () => void) {
 }
 
 export function VolumeControl({ open, onOpen, className, iconSize = 20 }: VolumeControlProps) {
+  const t = useT();
   const volume = usePlayer((s) => s.volume);
   const muted = usePlayer((s) => s.muted);
   const setVolume = usePlayer((s) => s.setVolume);
@@ -105,7 +107,7 @@ export function VolumeControl({ open, onOpen, className, iconSize = 20 }: Volume
           max={1}
           step={0.01}
           value={level}
-          aria-label="Volume"
+          aria-label={t('Volume')}
           tabIndex={open ? 0 : -1}
           onPointerDown={() => setDragging(true)}
           onChange={(e) => setVolume(Number(e.currentTarget.value))}
@@ -113,7 +115,7 @@ export function VolumeControl({ open, onOpen, className, iconSize = 20 }: Volume
       </div>
       <button
         className={className}
-        aria-label={muted ? 'Unmute' : 'Mute'}
+        aria-label={muted ? t('Unmute') : t('Mute')}
         aria-pressed={muted}
         onClick={toggleMute}
         onPointerEnter={onOpen}

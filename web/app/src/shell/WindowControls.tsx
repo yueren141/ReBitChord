@@ -1,5 +1,6 @@
 import { Minus, Square, X } from 'lucide-react';
 import { desktop } from '@/desktop';
+import { useT } from '@/i18n';
 import { useCurrentPageTint } from '@/lib/usePageTint';
 
 /**
@@ -13,6 +14,7 @@ import { useCurrentPageTint } from '@/lib/usePageTint';
  * renders.
  */
 export function WindowControls() {
+  const t = useT();
   const pageTint = useCurrentPageTint();
   if (!desktop?.windowControls) return null;
   // macOS uses its native traffic lights even with titleBarStyle:'hidden'.
@@ -34,16 +36,16 @@ export function WindowControls() {
         } as React.CSSProperties
       }
     >
-      <button className={btn} onClick={() => controls.minimize()} aria-label="Minimize">
+      <button className={btn} onClick={() => controls.minimize()} aria-label={t('Minimize')}>
         <Minus size={16} strokeWidth={1.5} />
       </button>
-      <button className={btn} onClick={() => controls.maximize()} aria-label="Maximize">
+      <button className={btn} onClick={() => controls.maximize()} aria-label={t('Maximize')}>
         <Square size={13} strokeWidth={1.5} />
       </button>
       <button
         className="inline-grid size-11 place-items-center text-secondary transition-colors duration-150 hover:bg-red hover:text-white"
         onClick={() => controls.close()}
-        aria-label="Close"
+        aria-label={t('Close')}
       >
         <X size={16} strokeWidth={1.5} />
       </button>

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { shelfHeader, shelfKinds, shelfList, shelfSection, type ShelfKind } from '@/components/shelf';
 import type { MusicItem, Shelf, Track } from '@/data/music/types';
+import { useT } from '@/i18n';
 import type { QueueSource } from '@/playback/queue/timeline';
 import { browseHref } from './links';
 import { CircleLockup, SquareLockup, TrackLockup, VideoLockup } from './Lockups';
@@ -77,11 +78,12 @@ export function ShelfArrows({
   edges: { start: boolean; end: boolean };
   page: (direction: 1 | -1) => void;
 }) {
+  const t = useT();
   return (
     <>
       <button
         className={`${arrow} left-1.5`}
-        aria-label="Previous Page"
+        aria-label={t('Previous Page')}
         disabled={edges.start}
         onClick={() => page(-1)}
       >
@@ -89,7 +91,7 @@ export function ShelfArrows({
       </button>
       <button
         className={`${arrow} right-1.5`}
-        aria-label="Next Page"
+        aria-label={t('Next Page')}
         disabled={edges.end}
         onClick={() => page(1)}
       >

@@ -30,6 +30,7 @@ import type { QueueSource } from '@/playback/queue/timeline';
 import { useArtworkColor, type ArtworkColor } from '@/lib/artworkColor';
 import { useArtistIconColor, useIsDarkTheme, usePageTint } from '@/lib/usePageTint';
 import { queryClient } from '@/lib/queryClient';
+import { useT } from '@/i18n';
 import { ArtistSkeleton } from '@/skeletons/PageSkeletons';
 import { useUi } from '@/state/ui';
 
@@ -78,20 +79,15 @@ function pickLatestRelease(shelves: Shelf[]): MusicItem | null {
   return best;
 }
 
-function extractSongCount(meta: string | undefined, trackCount: number | undefined): string | null {
+function extractSongCount(meta: string | undefined, trackCount: number | undefined): number | null {
   const match = meta?.match(/\b(\d+)\s+songs?\b/i);
-  if (match) {
-    const count = Number(match[1]);
-    return `${count} ${count === 1 ? 'song' : 'songs'}`;
-  }
-  if (trackCount && trackCount > 0) {
-    return `${trackCount} ${trackCount === 1 ? 'song' : 'songs'}`;
-  }
+  if (match) return Number(match[1]);
+  if (trackCount && trackCount > 0) return trackCount;
   return null;
 }
 
 function useLatestRelease(item: MusicItem): {
-  songCount: string | null;
+  songCount: number | null;
   playing: boolean;
   onPlay: () => Promise<void>;
 } {
@@ -106,7 +102,7 @@ function useLatestRelease(item: MusicItem): {
     enabled: ready && item.kind === 'playlist' && item.id.length > 0,
   });
 
-  let songCount: string | null = null;
+  let songCount: number | null = null;
   if (item.kind === 'album' && album.data) {
     songCount = extractSongCount(album.data.meta, album.data.tracks.length);
   } else if (item.kind === 'playlist' && playlist.data) {
@@ -152,6 +148,7 @@ function useLatestRelease(item: MusicItem): {
 }
 
 function LatestReleaseCard({ item }: { item: MusicItem }) {
+  const t = useT();
   const href = hrefFor(item);
   const { songCount, playing, onPlay } = useLatestRelease(item);
   const meta = (
@@ -161,14 +158,14 @@ function LatestReleaseCard({ item }: { item: MusicItem }) {
         <span className="min-w-0 line-clamp-2 break-words">{item.title}</span>
         {item.explicit && <ExplicitBadge />}
       </span>
-      {songCount && <span className="truncate type-callout text-secondary">{songCount}</span>}
+      {songCount != null && <span className="truncate type-callout text-secondary">{songCount === 1 ? t('1 song') : t('{n} songs', { n: songCount })}</span>}
     </>
   );
 
   return (
-    <section className="min-w-0 w-fit max-w-full" aria-label="Latest Release">
+    <section className="min-w-0 w-fit max-w-full" aria-label={t('Latest Release')}>
       <div className="mb-3.5 flex min-h-[22px] items-center">
-        <h2 className="type-title-2-emphasized">Latest Release</h2>
+        <h2 className="type-title-2-emphasized">{t('Latest Release')}</h2>
       </div>
       <div className="inline-flex max-w-full items-center gap-4">
         <div className="group/art relative aspect-square size-[180px] sm:size-[196px] shrink-0 overflow-hidden rounded-artwork-lg shadow-[0_8px_24px_-6px_#00000066]">
@@ -179,7 +176,7 @@ function LatestReleaseCard({ item }: { item: MusicItem }) {
             <button
               type="button"
               className="absolute inset-0 z-1 rounded-[inherit]"
-              aria-label={`Play ${item.title}`}
+              aria-label={t('Play {name}', { name: item.title })}
               onClick={() => void onPlay()}
             />
           )}
@@ -187,7 +184,7 @@ function LatestReleaseCard({ item }: { item: MusicItem }) {
           <button
             type="button"
             className="pointer-events-auto absolute bottom-2.5 left-2.5 z-3 grid size-8 place-items-center rounded-full bg-[#00000066] text-white opacity-0 shadow-[0_2px_8px_#0000004d] ring-1 ring-white/15 [backdrop-filter:saturate(180%)_blur(16px)] transition-[opacity,transform,background-color] duration-150 group-hover/art:opacity-100 focus-visible:opacity-100 hover:scale-105 hover:bg-(--artist-icon,var(--keyColorBG)) active:scale-95 disabled:opacity-45"
-            aria-label={`Play ${item.title}`}
+            aria-label={t('Play {name}', { name: item.title })}
             disabled={playing}
             onClick={(e) => {
               e.preventDefault();
@@ -232,6 +229,7 @@ function LatestAndTopSongs({
   source: QueueSource;
 }) {
   const { ref, edges, onScroll, page } = useShelfScroll<HTMLDivElement>();
+  const t = useT();
   return (
     <div className="group/shelf relative pt-9">
       <div
@@ -242,9 +240,9 @@ function LatestAndTopSongs({
         <div className="shrink-0 max-md:px-(--body-gutter) md:snap-start">
           <LatestReleaseCard item={latestRelease} />
         </div>
-        <section className="min-w-0 md:flex-none" aria-label="Top Songs">
+        <section className="min-w-0 md:flex-none" aria-label={t('Top Songs')}>
           <ShelfTitle
-            title="Top Songs"
+            title={t('Top Songs')}
             to={topSongsSeeAll ? browseHref(topSongsSeeAll) : null}
             className="mb-3.5 flex min-h-[22px] items-center type-title-2-emphasized max-md:mx-(--body-gutter)"
           />
@@ -263,9 +261,10 @@ function LatestAndTopSongs({
 }
 
 function SignedByCaption({ name, className = '' }: { name: string; className?: string }) {
+  const t = useT();
   return (
     <p className={`type-callout text-secondary ${className}`.trim()}>
-      Signed by <span className="font-semibold text-primary">{name}</span>
+      {t('Signed by')} <span className="font-semibold text-primary">{name}</span>
     </p>
   );
 }
@@ -379,6 +378,7 @@ function AboutSignature({
  * colour behind the whole page, and its colour on the Play button.
  */
 export default function ArtistPage() {
+  const t = useT();
   const id = decodeURIComponent(useParams().id ?? '');
   const { missing } = useYouTubeReady();
   const artist = useArtist(id);
@@ -425,7 +425,7 @@ export default function ArtistPage() {
 
   const data = artist.data;
   const aboutSignature = apple?.logoUrl ? signature : null;
-  const topSongs = { title: `${data.name}: Top Songs`, type: 'artist' as const, id: data.id };
+  const topSongs = { title: t('{name}: Top Songs', { name: data.name }), type: 'artist' as const, id: data.id };
   const latestRelease = pickLatestRelease(data.shelves);
   const ytMatch = data.heroImage && ytHeroSize?.url === data.heroImage ? ytHeroSize : null;
   const appleMatch = apple && appleHeroSize?.url === apple.heroUrl ? appleHeroSize : null;
@@ -582,7 +582,7 @@ export default function ArtistPage() {
                   } as CSSProperties)
                 : undefined
             }
-            aria-label={`Play ${data.name}`}
+            aria-label={t('Play {name}', { name: data.name })}
             disabled={!data.topSongs.length}
             onClick={() => playList(data.topSongs, 0, { source: topSongs })}
           >
@@ -591,13 +591,13 @@ export default function ArtistPage() {
           {!apple && appleUngranted.length > 0 && (
             // The lyrics panel's permission notice, as a pill over the photograph.
             <div className="mt-3 flex items-center gap-2.5 rounded-pill bg-[#0000004d] py-1.5 pr-2 pl-3.5 type-callout text-[#ffffffcc] [backdrop-filter:blur(20px)_saturate(1.6)]">
-              <span>Apple Music artist art needs the extension’s permission.</span>
+              <span>{t('Apple Music artist art needs the extension’s permission.')}</span>
               <button
                 className="flex-none rounded-pill bg-[#ffffff26] px-2.5 py-1 type-callout-emphasized text-white hover:bg-[#ffffff40]"
                 // Stays until the extension confirms the grant (checked when this tab comes back).
                 onClick={requestAppleAccess}
               >
-                Allow
+                {t('Allow')}
               </button>
             </div>
           )}
@@ -621,7 +621,7 @@ export default function ArtistPage() {
           )}
           {data.topSongs.length > 0 && (
             <TrackShelf
-              title="Top Songs"
+              title={t('Top Songs')}
               to={data.topSongsSeeAll ? browseHref(data.topSongsSeeAll) : null}
               tracks={data.topSongs}
               source={topSongs}
@@ -635,10 +635,10 @@ export default function ArtistPage() {
       {(data.description || aboutSignature) && (
         <section
           className="mx-(--body-gutter) mt-3 mb-10 flex flex-col gap-6 md:flex-row md:items-center md:gap-10"
-          aria-label={`About ${data.name}`}
+          aria-label={t('About {name}', { name: data.name })}
         >
           <div className="min-w-0 md:max-w-[720px] md:flex-1">
-            <h2 className="type-title-2-emphasized">About {data.name}</h2>
+            <h2 className="type-title-2-emphasized">{t('About {name}', { name: data.name })}</h2>
             {data.description && (
               <p className="mt-2 max-w-[720px] type-body-tall whitespace-pre-line text-secondary">{data.description}</p>
             )}

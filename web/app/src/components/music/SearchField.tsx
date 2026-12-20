@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSuggestions } from '@/data/music/queries';
 import type { MusicItem } from '@/data/music/types';
+import { useT } from '@/i18n';
 import { Artwork } from './Artwork';
 import { hrefFor } from './links';
 import { playTrack, toTrack } from './play';
@@ -16,6 +17,7 @@ type Option = { kind: 'query'; text: string; typed: string; rest: string } | { k
  * Arrow keys move through it; Enter picks; Escape closes.
  */
 export function SearchField({ initial, onSearch }: { initial: string; onSearch: (query: string) => void }) {
+  const t = useT();
   const [value, setValue] = useState(initial);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -73,8 +75,8 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
           className="h-[38px] w-full rounded-pill border border-search-border bg-page pt-1.5 pr-[30px] pb-[5px] pl-7 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
           type="search"
           value={value}
-          placeholder="Artists, Songs, Lyrics, and More"
-          aria-label="Search"
+          placeholder={t('Artists, Songs, Lyrics, and More')}
+          aria-label={t('Search')}
           role="combobox"
           aria-expanded={showList}
           aria-controls={listId}
@@ -104,7 +106,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
           <button
             type="button"
             className="absolute right-[9px] grid size-4 place-items-center rounded-full bg-tertiary text-page"
-            aria-label="Clear"
+            aria-label={t('Clear')}
             onClick={() => {
               setValue('');
               input.current?.focus();
@@ -155,7 +157,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
                   </div>
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate type-body">{option.item.title}</span>
-                    <span className="mt-px truncate type-callout text-secondary group-data-active/option:text-white">{option.item.subtitle || kindLabel(option.item.kind)}</span>
+                    <span className="mt-px truncate type-callout text-secondary group-data-active/option:text-white">{option.item.subtitle || kindLabel(option.item.kind, t)}</span>
                   </div>
                   {playable && item && (
                     <TrackMenu
@@ -182,6 +184,19 @@ const lockup = `${optionRow} mt-1.5 grid items-center gap-x-2.5 p-1.5`;
 const lockupCols = 'grid-cols-[46px_minmax(0,1fr)]';
 const lockupMenuCols = 'grid-cols-[46px_minmax(0,1fr)_auto]';
 
-function kindLabel(kind: MusicItem['kind']): string {
-  return { song: 'Song', video: 'Video', album: 'Album', playlist: 'Playlist', 'spotify-playlist': 'Spotify Playlist', artist: 'Artist', episode: 'Episode', podcast: 'Podcast', unknown: '' }[kind];
+const KIND_LABELS: Record<MusicItem['kind'], string> = {
+  song: 'Song',
+  video: 'Video',
+  album: 'Album',
+  playlist: 'Playlist',
+  'spotify-playlist': 'Spotify Playlist',
+  artist: 'Artist',
+  episode: 'Episode',
+  podcast: 'Podcast',
+  unknown: '',
+};
+
+function kindLabel(kind: MusicItem['kind'], t: (key: string, params?: Record<string, string | number>) => string): string {
+  const key = KIND_LABELS[kind];
+  return key ? t(key) : '';
 }

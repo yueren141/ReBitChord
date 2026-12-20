@@ -1,5 +1,6 @@
 import { StarFilledIcon, StarIcon } from '@/components/icons/Transport';
 import { useLikeStatus, useSetLiked, useSignedIn } from '@/data/music/queries';
+import { useT } from '@/i18n';
 
 interface FavoriteButtonProps {
   videoId: string | null;
@@ -13,6 +14,7 @@ interface FavoriteButtonProps {
  * watch page, as YouTube's own player reads it.
  */
 export function FavoriteButton({ videoId, className, size = 18 }: FavoriteButtonProps) {
+  const t = useT();
   const signedIn = useSignedIn();
   const status = useLikeStatus(videoId);
   const setLiked = useSetLiked();
@@ -21,7 +23,7 @@ export function FavoriteButton({ videoId, className, size = 18 }: FavoriteButton
   return (
     <button
       className={className}
-      aria-label={liked ? 'Unfavorite' : 'Favorite'}
+      aria-label={liked ? t('Unfavorite') : t('Favorite')}
       aria-pressed={liked}
       disabled={status.isPending}
       onClick={(event) => {

@@ -14,6 +14,7 @@ import { enabledSources } from '@/lyrics/settings';
 import { sourceById, type LyricsSourceId } from '@/lyrics/sources';
 import { useLyrics, useLyricsUi } from '@/lyrics/useLyrics';
 import { useIsDarkTheme } from '@/lib/usePageTint';
+import { useT } from '@/i18n';
 import { getAudio, getPlayhead, usePlayer } from '@/state/player';
 import { LyricsSettings } from './LyricsSettings';
 
@@ -196,6 +197,7 @@ function LyricsView({
   const [elReady, setElReady] = useState(false);
   const [romanization, setRomanization] = useState(false);
   const [translation, setTranslation] = useState(false);
+  const t = useT();
   const isDarkTheme = useIsDarkTheme();
   // Keep light dark-text styling on the light frosted glass panel (`!isDarkTheme`) unless Canvas/fullscreen provides dark backing.
   const isLightPanel = !full && !hasCanvas && !darkSurface && !isDarkTheme;
@@ -425,8 +427,8 @@ function LyricsView({
           className={`grid size-9 place-items-center rounded-pill transition-[background-color,color,scale] active:scale-95 ${
             romanization ? 'bg-quinary text-primary' : 'text-secondary hover:bg-quinary hover:text-primary'
           }`}
-          title="Pronounce"
-          aria-label="Pronounce"
+          title={t('Pronounce')}
+          aria-label={t('Pronounce')}
           aria-pressed={romanization}
           onClick={toggleRomanization}
         >
@@ -437,8 +439,8 @@ function LyricsView({
           className={`grid size-9 place-items-center rounded-pill transition-[background-color,color,scale] active:scale-95 ${
             translation ? 'bg-quinary text-primary' : 'text-secondary hover:bg-quinary hover:text-primary'
           }`}
-          title="Translate"
-          aria-label="Translate"
+          title={t('Translate')}
+          aria-label={t('Translate')}
           aria-pressed={translation}
           onClick={toggleTranslation}
         >
@@ -480,7 +482,8 @@ function ProviderPicker({
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [settings, setSettings] = useState(false);
   const close = useCallback(() => setAnchor(null), []);
-  const label = current ? sourceById(current)?.label : 'Lyrics';
+  const t = useT();
+  const label = current ? sourceById(current)?.label : t('Lyrics');
 
   return (
     // Shown on hover: in full screen it sits quietly above the lines; in the
@@ -509,18 +512,18 @@ function ProviderPicker({
         </button>
         <button
           className="grid size-7 place-items-center rounded-pill text-secondary transition-colors hover:bg-quinary hover:text-primary"
-          aria-label="Lyric settings"
+          aria-label={t('Lyric settings')}
           onClick={() => setSettings(true)}
         >
           <Settings2 size={16} />
         </button>
         {anchor && (
-          <Menu anchor={anchor} placement="below-start" onClose={close} label="Lyrics provider">
+          <Menu anchor={anchor} placement="below-start" onClose={close} label={t('Lyrics provider')}>
             <MenuItem checked={!picked} onSelect={() => (close(), pick(videoId, null))}>
-              Best available
+              {t('Best available')}
             </MenuItem>
             <MenuSeparator />
-            <MenuHeader>Providers</MenuHeader>
+            <MenuHeader>{t('Providers')}</MenuHeader>
             {enabledSources().map((id) => {
               const state = states[id];
               return (
@@ -543,7 +546,7 @@ function ProviderPicker({
               );
             })}
             <MenuSeparator />
-            <MenuItem onSelect={() => (close(), setSettings(true))}>Lyric Settings…</MenuItem>
+            <MenuItem onSelect={() => (close(), setSettings(true))}>{t('Lyric Settings…')}</MenuItem>
           </Menu>
         )}
         {settings && <LyricsSettings onClose={() => setSettings(false)} />}
@@ -553,19 +556,18 @@ function ProviderPicker({
 }
 
 function PermissionNotice({ origins }: { origins: string[] }) {
+  const t = useT();
   const names = origins.map((o) => new URL(o).host.replace(/^www\./, ''));
+  const hosts = `${names.slice(0, 2).join(', ')}${names.length > 2 ? t(' and {n} more', { n: names.length - 2 }) : ''}`;
   return (
     <div className="mx-4 my-1.5 flex items-center gap-2.5 rounded-[10px] bg-quinary px-2.5 py-2 type-callout text-secondary">
-      <span>
-        {names.slice(0, 2).join(', ')}
-        {names.length > 2 ? ` and ${names.length - 2} more` : ''} need the extension’s permission.
-      </span>
+      <span>{t('{hosts} need the extension’s permission.', { hosts })}</span>
       <button
         className="flex-none type-callout-emphasized text-key"
         // The notice stays until the extension confirms the grant (checked when this tab comes back).
         onClick={() => void getBridge()?.call('lyrics.requestPermissions', { origins })}
       >
-        Allow
+        {t('Allow')}
       </button>
     </div>
   );
@@ -650,10 +652,11 @@ export function LyricsPanel({
   const canvas = useCanvas();
   const fontReady = useLyricFont();
   const [mountReady, setMountReady] = useState(deferMs === 0);
+  const t = useT();
   useEffect(() => {
     if (mountReady) return;
-    const t = setTimeout(() => setMountReady(true), deferMs);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setMountReady(true), deferMs);
+    return () => clearTimeout(timer);
   }, [mountReady, deferMs]);
   const [committed, setCommitted] = useState<CommittedLyrics | null>(() =>
     hasTrack && videoId && status !== 'loading' ? { videoId, result: lyrics.data, picked } : null,
@@ -716,8 +719,8 @@ export function LyricsPanel({
       )}
       {!hasTrack ? (
         <div className={empty}>
-          <p className={emptyTitle}>No lyrics available</p>
-          <p>Play a song to see its lyrics here.</p>
+          <p className={emptyTitle}>{t('No lyrics available')}</p>
+          <p>{t('Play a song to see its lyrics here.')}</p>
         </div>
       ) : waitingForTrackOrLyrics ? (
         <div className={empty}>
@@ -739,13 +742,13 @@ export function LyricsPanel({
         )
       ) : displayPicked ? (
         <div className={empty}>
-          <p className={emptyTitle}>Not on {sourceById(displayPicked)?.label ?? 'this provider'}</p>
-          <p>This provider hasn’t got this song. Pick another, or Best available, in the list above.</p>
+          <p className={emptyTitle}>{t('Not on {source}', { source: sourceById(displayPicked)?.label ?? t('this provider') })}</p>
+          <p>{t('This provider hasn’t got this song. Pick another, or Best available, in the list above.')}</p>
         </div>
       ) : (
         <div className={empty}>
-          <p className={emptyTitle}>No lyrics available</p>
-          <p>None of the lyric providers has this song. Try another in the list above.</p>
+          <p className={emptyTitle}>{t('No lyrics available')}</p>
+          <p>{t('None of the lyric providers has this song. Try another in the list above.')}</p>
         </div>
       )}
     </div>

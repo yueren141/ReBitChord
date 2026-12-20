@@ -5,6 +5,7 @@ import { Shelves } from '@/components/music/ShelfView';
 import { EmptyState, LoadError, NeedsExtension } from '@/components/music/States';
 import { TrackList } from '@/components/music/TrackList';
 import { useBrowse, useYouTubeReady } from '@/data/music/queries';
+import { useT } from '@/i18n';
 import { PlainSkeleton } from '@/skeletons/PageSkeletons';
 import { seeAllGrid, seeAllTracks } from './pageStyles';
 
@@ -14,18 +15,19 @@ export default function BrowsePage() {
   const [params] = useSearchParams();
   const { missing } = useYouTubeReady();
   const browse = useBrowse({ browseId, params: params.get('params') });
+  const t = useT();
 
   if (missing) return <NeedsExtension />;
   if (browse.isError) return <LoadError error={browse.error} onRetry={() => void browse.refetch()} />;
   if (!browse.data) return <PlainSkeleton />;
 
   const page = browse.data;
-  const title = page.title || 'Browse';
+  const title = page.title || t('Browse');
   const empty = !page.grid.length && !page.tracks.length && !page.shelves.length;
   return (
     <>
       <PageHeader title={title} back />
-      {empty && <EmptyState title="Nothing here yet" />}
+      {empty && <EmptyState title={t('Nothing here yet')} />}
       {page.grid.length > 0 && (
         <ul className={seeAllGrid} data-wide={page.grid.every((i) => i.wide) || undefined}>
           {page.grid.map((item, i) => (

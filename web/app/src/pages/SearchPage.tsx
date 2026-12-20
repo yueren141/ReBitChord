@@ -22,6 +22,7 @@ import { PlayingIndicator } from '@/components/music/PlayingIndicator';
 import { SkeletonBlock, SkeletonLine } from '@/components/Skeleton';
 import { ShelfSkeleton } from '@/skeletons/ShelfSkeleton';
 import { usePlayer } from '@/state/player';
+import { useT } from '@/i18n';
 
 const KIND_LABEL: Record<MusicItem['kind'], string> = {
   song: 'Song',
@@ -36,15 +37,15 @@ const KIND_LABEL: Record<MusicItem['kind'], string> = {
 };
 
 /** Apple's result shelves, in its order, from results grouped by kind. */
-function shelvesFor(results: SearchResults): Shelf[] {
+function shelvesFor(results: SearchResults, t: (key: string) => string): Shelf[] {
   const shelf = (title: string, items: MusicItem[], layout: Shelf['layout']): Shelf | null =>
     items.length ? { title, strapline: null, layout, items, seeAll: null } : null;
   return [
-    shelf('Artists', results.artists, 'circle'),
-    shelf('Albums', results.albums, 'square'),
-    shelf('Songs', results.songs, 'tracks'),
-    shelf('Playlists', results.playlists, 'square'),
-    shelf('Videos', results.videos, 'video'),
+    shelf(t('Artists'), results.artists, 'circle'),
+    shelf(t('Albums'), results.albums, 'square'),
+    shelf(t('Songs'), results.songs, 'tracks'),
+    shelf(t('Playlists'), results.playlists, 'square'),
+    shelf(t('Videos'), results.videos, 'video'),
   ].filter((s): s is Shelf => !!s);
 }
 
@@ -63,6 +64,7 @@ const topMenu =
 const topText = 'flex min-w-0 flex-col gap-0.5';
 
 function TopResult({ item }: { item: MusicItem }) {
+  const t = useT();
   const href = hrefFor(item);
   const playable = item.kind === 'song' || item.kind === 'video';
   const current = usePlayer((s) => {
@@ -92,7 +94,7 @@ function TopResult({ item }: { item: MusicItem }) {
       <div className={playable ? `${topText} pr-9` : topText}>
         <span className="line-clamp-2 type-title-3">{item.title}</span>
         <span className="truncate type-callout text-secondary">
-          {[KIND_LABEL[item.kind], item.kind === 'artist' ? null : item.artists.map((a) => a.name).join(', ')].filter(Boolean).join(' · ')}
+          {[t(KIND_LABEL[item.kind]), item.kind === 'artist' ? null : item.artists.map((a) => a.name).join(', ')].filter(Boolean).join(' · ')}
         </span>
       </div>
     </>
@@ -137,19 +139,20 @@ function ResultsSkeleton() {
 }
 
 function Results({ query }: { query: string }) {
+  const t = useT();
   const search = useSearch(query);
   if (search.isError) return <LoadError error={search.error} onRetry={() => void search.refetch()} />;
   if (!search.data) return <ResultsSkeleton />;
   const results = search.data;
-  const shelves = shelvesFor(results);
+  const shelves = shelvesFor(results, t);
   if (!results.top.length && !shelves.length) {
-    return <EmptyState title="No Results" detail={`Try a new search for something other than “${query}”.`} />;
+    return <EmptyState title={t('No Results')} detail={t('Try a new search for something other than “{query}”.', { query })} />;
   }
   return (
     <>
       {results.top.length > 0 && (
-        <section aria-label="Top Results">
-          <h2 className={sectionTitle}>Top Results</h2>
+        <section aria-label={t('Top Results')}>
+          <h2 className={sectionTitle}>{t('Top Results')}</h2>
           <div className={topGrid}>
             {results.top.map((item) => (
               <TopResult key={item.id} item={item} />
@@ -163,6 +166,7 @@ function Results({ query }: { query: string }) {
 }
 
 function Landing() {
+  const t = useT();
   const categories = useCategories();
   if (categories.isError) return <LoadError error={categories.error} onRetry={() => void categories.refetch()} />;
   if (!categories.data) {
@@ -174,7 +178,7 @@ function Landing() {
       </div>
     );
   }
-  return <CategoryTiles groups={categories.data.map((g) => ({ ...g, title: g.title || 'Browse Categories' }))} />;
+  return <CategoryTiles groups={categories.data.map((g) => ({ ...g, title: g.title || t('Browse Categories') }))} />;
 }
 
 /**
@@ -182,6 +186,7 @@ function Landing() {
  * search). Each addon's rows in its own order, addons in theirs.
  */
 function AddonResults({ query }: { query: string }) {
+  const t = useT();
   const results = useQuery({
     queryKey: ['addons', 'search', query],
     queryFn: () => searchAddons(query),
@@ -190,7 +195,7 @@ function AddonResults({ query }: { query: string }) {
   if (results.isError) return <LoadError error={results.error} onRetry={() => void results.refetch()} />;
   if (!results.data) return <ResultsSkeleton />;
   if (!results.data.length) {
-    return <EmptyState title="No Results" detail={`None of your addons has anything for “${query}”.`} />;
+    return <EmptyState title={t('No Results')} detail={t('None of your addons has anything for “{query}”.', { query })} />;
   }
   const tracks: Track[] = results.data.map(({ key, row, source }) => ({
     videoId: key,
@@ -204,8 +209,8 @@ function AddonResults({ query }: { query: string }) {
     plays: [addonName(source), row.isHiRes ? 'Hi-Res' : row.audioQuality].filter(Boolean).join(' · ') || null,
   }));
   return (
-    <section aria-label="Addon results" className="mt-3">
-      <TrackList tracks={tracks} variant="playlist" source={{ title: `Addons: ${query}`, type: 'search' }} />
+    <section aria-label={t('Addon results')} className="mt-3">
+      <TrackList tracks={tracks} variant="playlist" source={{ title: t('Addons: {query}', { query }), type: 'search' }} />
     </section>
   );
 }
@@ -215,17 +220,18 @@ const scopeButton =
 
 /** YouTube Music or your addons, under the field (the phone's search source chips). Desktop, with an addon on. */
 function ScopePicker({ scope, onChange }: { scope: 'music' | 'addons'; onChange: (scope: 'music' | 'addons') => void }) {
+  const t = useT();
   const anyAddon = useAddons((s) => s.sources.some((x) => x.enabled));
   useEffect(() => void ensureAddonsLoaded(), []);
   if (!config.desktop || !anyAddon) return null;
   return (
     <div className="mx-(--body-gutter) mt-1 flex">
-      <div className="inline-flex gap-0.5 rounded-[9px] bg-segmented p-0.5" role="group" aria-label="Search in">
+      <div className="inline-flex gap-0.5 rounded-[9px] bg-segmented p-0.5" role="group" aria-label={t('Search in')}>
         <button className={scopeButton} aria-pressed={scope === 'music'} onClick={() => onChange('music')}>
           YouTube Music
         </button>
         <button className={scopeButton} aria-pressed={scope === 'addons'} onClick={() => onChange('addons')}>
-          Addons
+          {t('Addons')}
         </button>
       </div>
     </div>
@@ -234,6 +240,7 @@ function ScopePicker({ scope, onChange }: { scope: 'music' | 'addons'; onChange:
 
 /** Search (report §6): a sticky bar with the field, then categories or grouped results. */
 export default function SearchPage() {
+  const t = useT();
   const { missing } = useYouTubeReady();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
@@ -256,10 +263,10 @@ export default function SearchPage() {
         query ? (
           <AddonResults query={query} />
         ) : (
-          <EmptyState title="Search Your Addons" detail="Songs straight from your addons, in the quality they offer." />
+          <EmptyState title={t('Search Your Addons')} detail={t('Songs straight from your addons, in the quality they offer.')} />
         )
       ) : missing ? (
-        <NeedsExtension what="and search YouTube Music" />
+        <NeedsExtension what={t('and search YouTube Music')} />
       ) : query ? (
         <Results query={query} />
       ) : (

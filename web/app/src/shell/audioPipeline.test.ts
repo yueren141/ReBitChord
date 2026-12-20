@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildAudioPipeline, calculateStageActivation, formatChannels, formatSampleRate, type AudioPipelineInput } from './audioPipeline';
+import { setLanguage } from '@/i18n';
+
+// The pipeline's strings go through t(); pin English so these assertions
+// hold on any machine, whatever the host system language is.
+beforeAll(() => setLanguage('en'));
 
 const baseRuntime = {
   webAudioActive: true,
@@ -71,7 +76,7 @@ describe('buildAudioPipeline', () => {
 
     const resampler = model.stages[2]!.rows;
     expect(resampler.find((r) => r.label === 'I / O rate')?.value).toBe('48.0 kHz → 48.0 kHz');
-    expect(resampler.find((r) => r.label === 'Quality')?.value).toBe('Passthrough');
+    expect(resampler.find((r) => r.label === 'Resampler quality')?.value).toBe('Passthrough');
 
     const dsp = model.stages[3]!.rows;
     expect(dsp.find((r) => r.label === 'Bit-exact')?.value).toBe('No — lossy compressed source');
@@ -105,7 +110,7 @@ describe('buildAudioPipeline', () => {
     expect(track.find((r) => r.label === 'PCM rate')?.value).toBe('4608 kbps');
 
     const resampler = model.stages[2]!.rows;
-    expect(resampler.find((r) => r.label === 'Quality')?.value).toBe('Resampled');
+    expect(resampler.find((r) => r.label === 'Resampler quality')?.value).toBe('Resampled');
 
     const dsp = model.stages[3]!.rows;
     expect(dsp.find((r) => r.label === 'Bit-exact')?.value).toBe('No — resampled (96.0 kHz → 48.0 kHz)');
