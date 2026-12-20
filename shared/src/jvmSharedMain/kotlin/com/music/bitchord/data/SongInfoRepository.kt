@@ -63,7 +63,19 @@ object SongInfoRepository {
 
     suspend fun load(song: Song): SongInfo = withContext(Dispatchers.IO) {
         if (song.localUri != null || !Regex("[A-Za-z0-9_-]{11}").matches(song.videoId)) {
-            return@withContext SongInfo(album = song.albumName)
+            // Local files answer from their own tags and stay as they are. Plugin
+            // rows (`src:…` keys — SourceRegistry.trackKey's prefix, kept here as a
+            // literal because the registry lives in the app) answer from NetEase's
+            // catalogue the way YouTube ids answer from YouTube's own page; what
+            // neither source can match stays "暂无信息".
+            val netease = if (song.localUri == null && song.videoId.startsWith("src:")) {
+                NetEaseSongInfo.load(song)
+            } else null
+            return@withContext SongInfo(
+                album = netease?.album ?: song.albumName,
+                releaseDate = netease?.releaseDate,
+                comments = netease?.comments,
+            )
         }
         val statistics = async {
             attempt {
