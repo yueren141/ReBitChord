@@ -1043,6 +1043,7 @@
     <string name="auto_recents">Recent</string>
 
     <string name="auto_liked">Liked songs</string>
+    <string name="auto_local_playlists">本機歌單</string>
 
     <string name="auto_login_title">Sign in to YouTube on your phone</string>
 

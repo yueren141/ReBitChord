@@ -49,6 +49,7 @@
     <string name="auto_quick_picks">빠른 선곡</string>
     <string name="auto_recents">최근</string>
     <string name="auto_liked">좋아요 표시한 음악</string>
+    <string name="auto_local_playlists">로컬 재생목록</string>
     <string name="auto_login_title">폰에서 YouTube에 로그인하세요</string>
     <string name="auto_login_subtitle">로그인하려면 폰에서 BitChord를 여세요</string>
     <string name="auto_empty_recents_title">최근 곡 없음</string>

@@ -10307,15 +10307,41 @@ class PlaybackService : MediaLibraryService() {
             pageSize: Int,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future(Dispatchers.IO) {
-            val isGridFolder = parentId == MEDIA_ROOT_ID || parentId == MEDIA_PLAYLISTS_ID
+            val isGridFolder = parentId == MEDIA_ROOT_ID || parentId == MEDIA_PLAYLISTS_ID ||
+                parentId == MEDIA_LOCAL_PLAYLISTS_ID
             val items: List<MediaItem> = when (parentId) {
                 MEDIA_ROOT_ID -> listOf(
                     createFolderItem(MEDIA_QUICK_PICKS_ID, getString(R.string.auto_quick_picks), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS),
                     createFolderItem(MEDIA_RECENTS_ID, getString(R.string.auto_recents), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS),
                     createFolderItem(MEDIA_PLAYLISTS_ID, getString(R.string.playlists), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS, isGrid = true),
+                    createFolderItem(MEDIA_LOCAL_PLAYLISTS_ID, getString(R.string.auto_local_playlists), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS, isGrid = true),
                     createFolderItem(MEDIA_LIKED_ID, getString(R.string.auto_liked), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS),
                     createFolderItem(MEDIA_MORE_ID, getString(R.string.more), folderType = MediaMetadata.FOLDER_TYPE_MIXED),
                 )
+                MEDIA_LOCAL_PLAYLISTS_ID -> {
+                    // [REBITCHORD-PATCH] 本地歌单：设备上的离线歌单（含本地收藏），
+                    // 不需要登录 YT 账号。内容在读取页时按文件还在与否过滤，
+                    // 与应用内的歌单页同一规则（[LocalMediaRepository.present]）。
+                    val playlists = OfflinePlaylists.playlists.value
+                    if (playlists.isEmpty()) {
+                        listOf(
+                            createInfoItem(
+                                "msg:empty_local_playlists",
+                                getString(R.string.auto_empty_offline_title),
+                                getString(R.string.auto_empty_offline_subtitle),
+                            ),
+                        )
+                    } else {
+                        playlists.map { playlist ->
+                            createFolderItem(
+                                mediaId = LOCAL_PLAYLIST_PREFIX + playlist.id,
+                                title = playlist.title,
+                                folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS,
+                                isGrid = true,
+                            )
+                        }
+                    }
+                }
                 MEDIA_MORE_ID -> listOf(
                     createFolderItem(MEDIA_DOWNLOADS_ID, getString(R.string.downloads), folderType = MediaMetadata.FOLDER_TYPE_MIXED),
                     createFolderItem(MEDIA_LOCAL_MUSIC_ID, getString(R.string.local_music), folderType = MediaMetadata.FOLDER_TYPE_MIXED),
@@ -10453,6 +10479,34 @@ class PlaybackService : MediaLibraryService() {
                 }
                 else -> {
                     when {
+                        parentId.startsWith(LOCAL_PLAYLIST_PREFIX) -> {
+                            // [REBITCHORD-PATCH] 本地歌单的曲目页。present() 在此
+                            // 过滤掉文件已被移动或删除的行，然后注册 auto-browse
+                            // 上下文——车机选中任何一行都会把整单带进播放队列，
+                            // 与 YT Music 歌单在车机上的行为一致。
+                            val playlist = OfflinePlaylists.get(
+                                OfflinePlaylists.PREFIX + parentId.removePrefix(LOCAL_PLAYLIST_PREFIX),
+                            )
+                            val playlistTitle = playlist?.title ?: getString(R.string.local_music)
+                            val songs = playlist?.let {
+                                LocalMediaRepository.present(this@PlaybackService, it.songs)
+                            }.orEmpty()
+                            if (songs.isEmpty()) {
+                                listOf(
+                                    createInfoItem(
+                                        "msg:empty_local_playlist",
+                                        getString(R.string.auto_empty_offline_title),
+                                        getString(R.string.auto_empty_offline_subtitle),
+                                    ),
+                                )
+                            } else {
+                                autoBrowseItems(
+                                    songs,
+                                    QueueSource(playlistTitle, PlaybackSourceType.BROWSE, parentId),
+                                    cookie = null,
+                                )
+                            }
+                        }
                         parentId.startsWith("playlist:") || parentId.startsWith("browse:") -> {
                             val id = parentId.substringAfter(':')
                             val browseId = if (parentId.startsWith("playlist:")) "VL$id" else id
@@ -10525,7 +10579,26 @@ class PlaybackService : MediaLibraryService() {
                 MEDIA_LOCAL_MUSIC_ID -> createFolderItem(MEDIA_LOCAL_MUSIC_ID, getString(R.string.local_music))
                 "msg:login_required" -> createLoginPromptItem()
                 else -> {
-                    if (mediaId.startsWith("msg:")) {
+                    if (mediaId.startsWith(LOCAL_PLAYLIST_PREFIX)) {
+                        // [REBITCHORD-PATCH] 车机后退重进本地歌单时的条目还原。
+                        val playlist = OfflinePlaylists.get(
+                            OfflinePlaylists.PREFIX + mediaId.removePrefix(LOCAL_PLAYLIST_PREFIX),
+                        )
+                        if (playlist == null) {
+                            createInfoItem(
+                                "msg:unavailable|$mediaId",
+                                getString(R.string.auto_unavailable_title),
+                                getString(R.string.auto_unavailable_subtitle),
+                            )
+                        } else {
+                            createFolderItem(
+                                mediaId = mediaId,
+                                title = playlist.title,
+                                folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS,
+                                isGrid = true,
+                            )
+                        }
+                    } else if (mediaId.startsWith("msg:")) {
                         createInfoItem(
                             mediaId,
                             getString(R.string.auto_unavailable_title),
@@ -10768,6 +10841,18 @@ class PlaybackService : MediaLibraryService() {
                             resolved.add(context.page.songs[index].toMediaItem())
                         }
                     }
+                    // [REBITCHORD-PATCH] 浏览器把本地歌单文件夹整个交给播放器时
+                    // （车机长按播放、部分车机的「播放全部」），这里解析出整单。
+                    id.startsWith(LOCAL_PLAYLIST_PREFIX) -> {
+                        val playlist = OfflinePlaylists.get(
+                            OfflinePlaylists.PREFIX + id.removePrefix(LOCAL_PLAYLIST_PREFIX),
+                        )
+                        val songs = playlist?.let {
+                            LocalMediaRepository.present(this@PlaybackService, it.songs)
+                        }.orEmpty()
+                        songs.forEach { songCache[it.videoId] = it }
+                        resolved.addAll(songs.map { it.toMediaItem() })
+                    }
                     !searchQuery.isNullOrBlank() -> {
                         val cached = searchResults[searchQuery]
                         val songs = if (!cached.isNullOrEmpty()) {
@@ -10945,9 +11030,37 @@ class PlaybackService : MediaLibraryService() {
         )
     }
 
+    /**
+     * [REBITCHORD-PATCH] 车机搜索并集本地曲库时的短缓存：搜索随连续输入
+     * 高频触发，MediaStore 全量扫描每次重跑既慢又晃电表。30 秒后过期——
+     * 曲库在车机场景里几分钟内变化的概率可以忽略。
+     */
+    private var cachedLocalLibrary: Pair<Long, List<Song>>? = null
+
+    private suspend fun cachedLocalLibrarySongs(): List<Song> {
+        cachedLocalLibrary?.let { (at, songs) ->
+            if (SystemClock.elapsedRealtime() - at < 30_000L) return songs
+        }
+        val songs = try {
+            LocalMediaRepository.getLocalMusic(this@PlaybackService)
+        } catch (_: Exception) {
+            emptyList()
+        }
+        cachedLocalLibrary = SystemClock.elapsedRealtime() to songs
+        return songs
+    }
+
     private suspend fun searchAll(query: String): Pair<List<Song>, List<BrowseItem>> {
         val safeQuery = query.trim().take(MAX_AUTO_SEARCH_QUERY_CHARS)
         if (safeQuery.isEmpty()) return emptyList<Song>() to emptyList()
+        // [REBITCHORD-PATCH] 本地曲目先查（标题/艺术家命中，取前 10 行），
+        // 排在 YT Music 结果前面——在车上想听的多半是已经存在手机里的歌。
+        val localHits = cachedLocalLibrarySongs()
+            .filter {
+                it.title.contains(safeQuery, ignoreCase = true) ||
+                    it.artist.contains(safeQuery, ignoreCase = true)
+            }
+            .take(10)
         val results = try {
             withTimeoutOrNull(3_500L) {
                 YtMusicRepository.search(safeQuery, SearchFilter.ALL).getOrNull()
@@ -10955,13 +11068,13 @@ class PlaybackService : MediaLibraryService() {
         } catch (_: Exception) {
             emptyList()
         }
-        val songs = results.mapNotNull {
+        val songs = (localHits + results.mapNotNull {
             when (it) {
                 is SearchResult.Track -> it.song
                 is SearchResult.TopTrack -> it.song
                 else -> null
             }
-        }.distinctBy { it.videoId }
+        }).distinctBy { it.videoId }
         val browses = results.mapNotNull { (it as? SearchResult.Browse)?.item }
             .distinctBy { it.browseId }
         return songs to browses
@@ -11156,6 +11269,14 @@ class PlaybackService : MediaLibraryService() {
         const val FOREIGN_CACHE_KEEP_AHEAD = 3
         const val MEDIA_DOWNLOADS_ID = "downloads"
         const val MEDIA_LOCAL_MUSIC_ID = "local_music"
+        /**
+         * [REBITCHORD-PATCH] Android Auto 浏览树里的本地歌单容器：子级是
+         * [com.music.bitchord.data.OfflinePlaylists] 的歌单（含本地收藏）。
+         * 歌单条目的 mediaId 见 [LOCAL_PLAYLIST_PREFIX]；曲目走与 YT Music
+         * 相同的 auto-browse 点播机制，车机上选中即整单入队。
+         */
+        const val MEDIA_LOCAL_PLAYLISTS_ID = "local_playlists"
+        const val LOCAL_PLAYLIST_PREFIX = "local-playlist:"
         const val MAX_AUTO_PAGE_SIZE = 50
         const val MAX_AUTO_SEARCH_QUERY_CHARS = 200
         const val MAX_AUTO_SEARCH_CACHE_ENTRIES = 20
@@ -11164,6 +11285,7 @@ class PlaybackService : MediaLibraryService() {
             MEDIA_QUICK_PICKS_ID,
             MEDIA_RECENTS_ID,
             MEDIA_PLAYLISTS_ID,
+            MEDIA_LOCAL_PLAYLISTS_ID,
             MEDIA_LIKED_ID,
             MEDIA_MORE_ID,
         )

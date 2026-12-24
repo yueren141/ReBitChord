@@ -1017,6 +1017,7 @@
     <string name="auto_recents">Son dinlenenler</string>
 
     <string name="auto_liked">Beğenilen şarkılar</string>
+    <string name="auto_local_playlists">Yerel çalma listeleri</string>
 
     <string name="auto_login_title">Telefonunuzda YouTube\'a giriş yapın</string>
 

@@ -46,6 +46,7 @@
     <string name="auto_quick_picks">Scelte rapide</string>
     <string name="auto_recents">Recenti</string>
     <string name="auto_liked">Brani che ti piacciono</string>
+    <string name="auto_local_playlists">Playlist locali</string>
     <string name="auto_login_title">Accedi a YouTube sullo smartphone</string>
     <string name="auto_login_subtitle">Apri BitChord sul telefono per accedere</string>
     <string name="auto_empty_recents_title">Nessun brano recente</string>

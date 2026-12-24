@@ -828,6 +828,7 @@
     <string name="auto_recents">Recent</string>
 
     <string name="auto_liked">Liked songs</string>
+    <string name="auto_local_playlists">เพลย์ลิสต์ในเครื่อง</string>
 
     <string name="auto_login_title">Sign in to YouTube on your phone</string>
 

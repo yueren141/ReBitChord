@@ -1044,6 +1044,7 @@
     <string name="auto_recents">最近播放</string>
 
     <string name="auto_liked">喜欢的歌曲</string>
+    <string name="auto_local_playlists">本地歌单</string>
 
     <string name="auto_login_title">在手机上登录 YouTube</string>
 

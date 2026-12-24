@@ -811,6 +811,7 @@
     <string name="auto_recents">Recent</string>
 
     <string name="auto_liked">Liked songs</string>
+    <string name="auto_local_playlists">Danh sách phát cục bộ</string>
 
     <string name="auto_login_title">Sign in to YouTube on your phone</string>
 
