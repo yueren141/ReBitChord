@@ -1611,4 +1611,13 @@
     <string name="bluetooth_lyrics_offset_title">Ajuste fino del adelanto de la letra Bluetooth</string>
     <string name="bluetooth_lyrics_offset_subtitle">¿La pantalla del coche muestra la letra antes de cantarla? Baja el valor. ¿La muestra tarde? Súbelo. Pasos de 0,5 s; el +X,Xs de la línea de estado cambia con ello.</string>
     <string name="bluetooth_lyrics_offset_default">Predeterminado</string>
+    <string name="lx_script_add">Fuente LX</string>
+    <string name="lx_script_add_detail">Pega un script de música LX (luoxue); la búsqueda usa endpoints integrados y el script resuelve la URL</string>
+    <string name="lx_script_manage">Fuentes LX</string>
+    <string name="lx_script_empty">Aún no hay scripts</string>
+    <string name="lx_script_no_meta">sin metadatos</string>
+    <string name="lx_script_delete">Eliminar</string>
+    <string name="lx_script_paste_hint">Pega el script completo (con el comentario de cabecera); si se deja vacío se usa el portapapeles</string>
+    <string name="lx_script_save">Guardar</string>
+    <string name="lx_script_paste_import">Pegar e importar</string>
 </resources>

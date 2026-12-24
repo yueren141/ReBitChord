@@ -1481,4 +1481,13 @@
     <string name="bluetooth_lyrics_offset_title">Bluetooth 가사 선행 시간 미세 조정</string>
     <string name="bluetooth_lyrics_offset_subtitle">차량 화면이 부르기 전에 가사를 미리 보여주나요? 값을 낮추세요. 늦게 보여주나요? 높이세요. 0.5초 단위로 조정되며 상태 줄의 +X.Xs 값이 함께 바뀝니다.</string>
     <string name="bluetooth_lyrics_offset_default">기본값</string>
+    <string name="lx_script_add">LX 소스</string>
+    <string name="lx_script_add_detail">LX 음악 소스 스크립트를 붙여넣으세요. 검색은 내장 엔드포인트, 재생 주소는 스크립트가 해결합니다</string>
+    <string name="lx_script_manage">LX 소스</string>
+    <string name="lx_script_empty">아직 스크립트가 없습니다</string>
+    <string name="lx_script_no_meta">메타데이터 없음</string>
+    <string name="lx_script_delete">삭제</string>
+    <string name="lx_script_paste_hint">스크립트 전체를 붙여넣기 (헤더 포함); 비우면 클립보드 사용</string>
+    <string name="lx_script_save">저장</string>
+    <string name="lx_script_paste_import">붙여넣어 추가</string>
 </resources>

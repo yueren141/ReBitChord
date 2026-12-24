@@ -91,7 +91,16 @@ internal object QuickJsExecutor {
      * ever holds engines this pool made, so a send to it cannot fail or block;
      * a receive is a caller waiting its turn.
      */
-    private class Pool(val jsCode: String, val fetchBase: String) {
+    private class Pool(
+        val jsCode: String,
+        val fetchBase: String,
+        /**
+         * [REBITCHORD-PATCH] 每个新引擎建好后、模块代码求值前的挂点。LX
+         * 音源脚本需要宿主加密桥（md5/AES/RSA——洛雪脚本的 URL 解析全靠
+         * 它），Spine 模块不需要。放进 Pool 才能在 [acquire] 长池时带上。
+         */
+        val extraSetup: (suspend (QuickJs) -> Unit)? = null,
+    ) {
         val free = Channel<QuickJs>(Channel.UNLIMITED)
         val lock = Mutex()
         /** Engines made or being made — the claim that stops two callers both growing the pool. */
@@ -175,7 +184,13 @@ internal object QuickJsExecutor {
 
     // ── Load ─────────────────────────────────────────────────────────────
 
-    suspend fun loadModule(namespace: String, moduleId: String, jsCode: String, fetchBase: String = ""): Result<Unit> {
+    suspend fun loadModule(
+        namespace: String,
+        moduleId: String,
+        jsCode: String,
+        fetchBase: String = "",
+        extraSetup: (suspend (QuickJs) -> Unit)? = null,
+    ): Result<Unit> {
         val key = poolKey(namespace, moduleId)
         val evicted = synchronized(engineLock) {
             if (pools.containsKey(key)) {
@@ -204,12 +219,12 @@ internal object QuickJsExecutor {
 
         TrackLog.d(TAG, "QuickJsExecutor.loadModule($moduleId) fetchBase=$fetchBase jsCodeLength=${jsCode.length}")
         return withContext(Dispatchers.Default) {
-            runCatching { newEngine(jsCode, fetchBase) }
+            runCatching { newEngine(jsCode, fetchBase, extraSetup) }
                 .onSuccess { qjs ->
                     // The pool starts at one and grows only if two callers ever
                     // want this module at the same moment. A module that is
                     // never contended never pays for a second interpreter.
-                    val pool = Pool(jsCode, fetchBase)
+                    val pool = Pool(jsCode, fetchBase, extraSetup)
                     pool.started = 1
                     pool.made += qjs
                     pool.free.trySend(qjs)
@@ -221,7 +236,11 @@ internal object QuickJsExecutor {
     }
 
     /** A fresh interpreter with [jsCode] evaluated into it, or a throw saying why not. */
-    private suspend fun newEngine(jsCode: String, fetchBase: String): QuickJs {
+    private suspend fun newEngine(
+        jsCode: String,
+        fetchBase: String,
+        extraSetup: (suspend (QuickJs) -> Unit)? = null,
+    ): QuickJs {
         val qjs = QuickJs.create(Dispatchers.Default)
         qjs.maxStackSize = 512 * 1024L
         // A module is untrusted code. Bound both the heap it can allocate and
@@ -232,6 +251,8 @@ internal object QuickJsExecutor {
         try {
             bindConsole(qjs)
             bindAsyncFetch(qjs, fetchBase)
+            // [REBITCHORD-PATCH] LX 音源的加密桥等额外绑定，在模块代码之前。
+            extraSetup?.invoke(qjs)
 
             qjs.evaluate<String>(POLYFILLS)
             val cleanCode = preprocessModuleCode(jsCode)
@@ -292,7 +313,7 @@ internal object QuickJsExecutor {
         if (!mine) return pool.free.receive()
 
         return try {
-            newEngine(pool.jsCode, pool.fetchBase).also { fresh ->
+            newEngine(pool.jsCode, pool.fetchBase, pool.extraSetup).also { fresh ->
                 pool.lock.withLock { pool.made += fresh }
             }
         } catch (e: Throwable) {

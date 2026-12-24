@@ -1644,4 +1644,13 @@
     <string name="bluetooth_lyrics_offset_title">כיוון עדין של הקדמת מילים ב-Bluetooth</string>
     <string name="bluetooth_lyrics_offset_subtitle">המסך ברכב מציג שורה לפני שהיא מושרת? הקטינו את הערך. מציג מאוחר? הגדילו. צעדים של 0.5 שניות; ‎+X.Xs בשורת המצב משתנה בהתאם.</string>
     <string name="bluetooth_lyrics_offset_default">ברירת מחדל</string>
+    <string name="lx_script_add">מקור LX</string>
+    <string name="lx_script_add_detail">הדבקת סקריפט מוזיקה LX; החיפוש רץ על endpoints מובנים, הסקריפט מחזיר את כתובת ההשמעה</string>
+    <string name="lx_script_manage">מקורות LX</string>
+    <string name="lx_script_empty">אין עדיין סקריפטים</string>
+    <string name="lx_script_no_meta">ללא מטא-נתונים</string>
+    <string name="lx_script_delete">מחיקה</string>
+    <string name="lx_script_paste_hint">הדביקו את הסקריפט המלא (כולל כותרת); ריק = לוח העריכה</string>
+    <string name="lx_script_save">שמירה</string>
+    <string name="lx_script_paste_import">הדבקה וייבוא</string>
 </resources>

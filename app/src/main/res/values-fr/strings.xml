@@ -1640,4 +1640,13 @@
     <string name="bluetooth_lyrics_offset_title">Réglage fin de l\'avance des paroles Bluetooth</string>
     <string name="bluetooth_lyrics_offset_subtitle">L\'autoradio affiche une ligne avant qu\'elle ne soit chantée ? Réduisez la valeur. Affichage en retard ? Augmentez-la. Par pas de 0,5 s ; le +X,Xs de la ligne d\'état suit.</string>
     <string name="bluetooth_lyrics_offset_default">Par défaut</string>
+    <string name="lx_script_add">Source LX</string>
+    <string name="lx_script_add_detail">Collez un script musical LX ; la recherche passe par des endpoints intégrés, le script résout l\'URL</string>
+    <string name="lx_script_manage">Sources LX</string>
+    <string name="lx_script_empty">Aucun script importé</string>
+    <string name="lx_script_no_meta">sans métadonnées</string>
+    <string name="lx_script_delete">Supprimer</string>
+    <string name="lx_script_paste_hint">Collez le script complet (en-tête compris) ; vide = presse-papiers</string>
+    <string name="lx_script_save">Enregistrer</string>
+    <string name="lx_script_paste_import">Coller et importer</string>
 </resources>

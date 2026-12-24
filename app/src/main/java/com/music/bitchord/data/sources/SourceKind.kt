@@ -82,6 +82,27 @@ enum class SourceKind(
     ),
 
     /**
+     * [REBITCHORD-PATCH] An LX (洛雪) music-source script the user imported.
+     *
+     * The script file lives in [LxScriptStore][com.music.bitchord.data.LxScriptStore];
+     * [SourceConfig.baseUrl] carries its store id. Unlike [ADDON] nothing is
+     * fetched — the script is already on the device — so [needsServer] is
+     * false. Search runs on the adapter's built-in anonymous wy/kg endpoints;
+     * streaming is the script's own musicUrl resolution, so lossless is
+     * possible but never promised (the script's declared quality list decides
+     * per row).
+     */
+    LX_SCRIPT(
+        label = "LX script",
+        detail = "An imported LX (luoxue) music-source script. Search runs on built-in " +
+            "anonymous endpoints; the script resolves the stream URL.",
+        labels = listOf("Plugins", "Lossless"),
+        needsServer = false,
+        canServeLossless = true,
+        rank = 0,
+    ),
+
+    /**
      * A module index the user pointed at themselves.
      *
      * Legacy, and no longer offered: the sources screen has no way to add one

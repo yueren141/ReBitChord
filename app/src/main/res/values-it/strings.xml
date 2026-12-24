@@ -1578,4 +1578,13 @@
     <string name="bluetooth_lyrics_offset_title">Messa a punto dell\'anticipo del testo Bluetooth</string>
     <string name="bluetooth_lyrics_offset_subtitle">Il display dell\'auto mostra una riga prima che venga cantata? Riduci il valore. La mostra in ritardo? Aumentalo. Passi di 0,5 s; il +X,Xs nella riga di stato segue.</string>
     <string name="bluetooth_lyrics_offset_default">Predefinito</string>
+    <string name="lx_script_add">Sorgente LX</string>
+    <string name="lx_script_add_detail">Incolla uno script musicale LX; la ricerca usa endpoint integrati, lo script risolve l\'URL</string>
+    <string name="lx_script_manage">Sorgenti LX</string>
+    <string name="lx_script_empty">Nessuno script importato</string>
+    <string name="lx_script_no_meta">senza metadati</string>
+    <string name="lx_script_delete">Elimina</string>
+    <string name="lx_script_paste_hint">Incolla lo script completo (header incluso); vuoto = appunti</string>
+    <string name="lx_script_save">Salva</string>
+    <string name="lx_script_paste_import">Incolla e importa</string>
 </resources>

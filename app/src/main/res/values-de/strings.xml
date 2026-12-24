@@ -1634,4 +1634,13 @@
     <string name="bluetooth_lyrics_offset_title">Feinjustierung des Songtext-Vorlaufs (Bluetooth)</string>
     <string name="bluetooth_lyrics_offset_subtitle">Zeigt das Autoradio eine Zeile an, bevor sie gesungen wird? Wert verringern. Zeigt er sie zu spät? Wert erhöhen. Schritte von 0,5 s; der +X,Xs-Wert in der Statuszeile folgt.</string>
     <string name="bluetooth_lyrics_offset_default">Standard</string>
+    <string name="lx_script_add">LX-Quelle</string>
+    <string name="lx_script_add_detail">Füge ein LX-Musikskript ein – die Suche läuft über eingebaute Endpunkte, das Skript liefert die Stream-URL</string>
+    <string name="lx_script_manage">LX-Quellen</string>
+    <string name="lx_script_empty">Noch keine Skripte importiert</string>
+    <string name="lx_script_no_meta">keine Metadaten</string>
+    <string name="lx_script_delete">Löschen</string>
+    <string name="lx_script_paste_hint">Füge das vollständige Skript ein (inkl. Kopfkomentar); leer = Zwischenablage</string>
+    <string name="lx_script_save">Speichern</string>
+    <string name="lx_script_paste_import">Einfügen &amp; importieren</string>
 </resources>

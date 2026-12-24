@@ -1545,4 +1545,13 @@
     <string name="bluetooth_lyrics_offset_title">Tinh chỉnh độ trước của lời bài hát Bluetooth</string>
     <string name="bluetooth_lyrics_offset_subtitle">Màn hình trên xe hiện câu lời trước khi hát tới? Giảm giá trị này. Hiện muộn hơn? Tăng lên. Bước 0,5 giây; giá trị +X,Xs trên dòng trạng thái thay đổi theo.</string>
     <string name="bluetooth_lyrics_offset_default">Mặc định</string>
+    <string name="lx_script_add">Nguồn LX</string>
+    <string name="lx_script_add_detail">Dán script nguồn nhạc LX; tìm kiếm dùng endpoint tích hợp, script giải địa chỉ phát</string>
+    <string name="lx_script_manage">Nguồn LX</string>
+    <string name="lx_script_empty">Chưa có script nào</string>
+    <string name="lx_script_no_meta">không có metadata</string>
+    <string name="lx_script_delete">Xóa</string>
+    <string name="lx_script_paste_hint">Dán toàn bộ nội dung script (gồm cả phần đầu); trống = clipboard</string>
+    <string name="lx_script_save">Lưu</string>
+    <string name="lx_script_paste_import">Dán và nhập</string>
 </resources>

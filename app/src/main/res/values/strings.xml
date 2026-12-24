@@ -1512,4 +1512,13 @@
     <string name="bluetooth_lyrics_offset_title">Bluetooth lyrics lead fine-tune</string>
     <string name="bluetooth_lyrics_offset_subtitle">Car showing a line before it\'s sung? Turn this down. Showing it late? Turn it up. Steps of 0.5 s; the +X.Xs on the status line follows.</string>
     <string name="bluetooth_lyrics_offset_default">Default</string>
+    <string name="lx_script_add">LX music source</string>
+    <string name="lx_script_add_detail">Paste a LX (luoxue) music-source script — search runs on built-in endpoints, the script resolves stream URLs</string>
+    <string name="lx_script_manage">LX music sources</string>
+    <string name="lx_script_empty">No scripts imported yet</string>
+    <string name="lx_script_no_meta">no metadata</string>
+    <string name="lx_script_delete">Delete</string>
+    <string name="lx_script_paste_hint">Paste the full script body (header comments included); the clipboard is used when left empty</string>
+    <string name="lx_script_save">Save</string>
+    <string name="lx_script_paste_import">Paste &amp; import</string>
 </resources>

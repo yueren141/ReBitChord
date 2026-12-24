@@ -1605,4 +1605,13 @@
     <string name="bluetooth_lyrics_offset_title">藍牙歌詞提前量微調</string>
     <string name="bluetooth_lyrics_offset_subtitle">車機歌詞還沒唱就顯示？往小調。唱過了才顯示？往大調。每步 0.5 秒，狀態列的總提前量隨之變化。</string>
     <string name="bluetooth_lyrics_offset_default">預設</string>
+    <string name="lx_script_add">LX 音源腳本</string>
+    <string name="lx_script_add_detail">貼上洛雪音源腳本即可匯入——搜尋走內建介面，腳本負責解析播放位址</string>
+    <string name="lx_script_manage">LX 音源腳本</string>
+    <string name="lx_script_empty">還沒有匯入腳本</string>
+    <string name="lx_script_no_meta">無中繼資料</string>
+    <string name="lx_script_delete">刪除</string>
+    <string name="lx_script_paste_hint">貼上完整腳本內容（含頭部註釋）；留空則讀取剪貼簿</string>
+    <string name="lx_script_save">儲存</string>
+    <string name="lx_script_paste_import">貼上匯入</string>
 </resources>

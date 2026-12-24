@@ -1686,4 +1686,13 @@
     <string name="bluetooth_lyrics_offset_title">Dostrajanie wyprzedzenia tekstu Bluetooth</string>
     <string name="bluetooth_lyrics_offset_subtitle">Ekran w samochodzie pokazuje linijkę, zanim zostanie zaśpiewana? Zmniejsz wartość. Pokazuje ją za późno? Zwiększ. Kroki co 0,5 s; wartość +X,Xs w linii stanu zmienia się wraz z nią.</string>
     <string name="bluetooth_lyrics_offset_default">Domyślne</string>
+    <string name="lx_script_add">Źródło LX</string>
+    <string name="lx_script_add_detail">Wklej skrypt muzyczny LX; wyszukiwanie działa na wbudowanych endpointach, skrypt podaje adres strumienia</string>
+    <string name="lx_script_manage">Źródła LX</string>
+    <string name="lx_script_empty">Brak zaimportowanych skryptów</string>
+    <string name="lx_script_no_meta">bez metadanych</string>
+    <string name="lx_script_delete">Usuń</string>
+    <string name="lx_script_paste_hint">Wklej pełny skrypt (z nagłówkiem); puste = schowek</string>
+    <string name="lx_script_save">Zapisz</string>
+    <string name="lx_script_paste_import">Wklej i importuj</string>
 </resources>

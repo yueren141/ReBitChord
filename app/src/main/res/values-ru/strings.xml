@@ -1678,4 +1678,13 @@
     <string name="bluetooth_lyrics_offset_title">Тонкая настройка опережения текста по Bluetooth</string>
     <string name="bluetooth_lyrics_offset_subtitle">Экран в машине показывает строку раньше, чем она поётся? Уменьшите значение. Показывает с опозданием? Увеличьте. Шаг 0,5 с; значение +X,Xs в строке состояния меняется вместе с ним.</string>
     <string name="bluetooth_lyrics_offset_default">По умолчанию</string>
+    <string name="lx_script_add">Источник LX</string>
+    <string name="lx_script_add_detail">Вставьте скрипт музыкального источника LX; поиск — на встроенных endpointах, скрипт даёт ссылку</string>
+    <string name="lx_script_manage">Источники LX</string>
+    <string name="lx_script_empty">Скрипты ещё не добавлены</string>
+    <string name="lx_script_no_meta">без метаданных</string>
+    <string name="lx_script_delete">Удалить</string>
+    <string name="lx_script_paste_hint">Вставьте весь скрипт (с шапкой); пусто = буфер обмена</string>
+    <string name="lx_script_save">Сохранить</string>
+    <string name="lx_script_paste_import">Вставить и добавить</string>
 </resources>

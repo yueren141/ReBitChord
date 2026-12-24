@@ -1605,4 +1605,13 @@
     <string name="bluetooth_lyrics_offset_title">Penyetelan halus kemajuan lirik Bluetooth</string>
     <string name="bluetooth_lyrics_offset_subtitle">Layar mobil menampilkan baris sebelum dinyanyikan? Turunkan nilainya. Muncul terlambat? Naikkan. Langkah 0,5 detik; nilai +X,Xs pada baris status mengikutinya.</string>
     <string name="bluetooth_lyrics_offset_default">Bawaan</string>
+    <string name="lx_script_add">Sumber LX</string>
+    <string name="lx_script_add_detail">Tempel skrip musik LX; pencarian memakai endpoint bawaan, skrip menyelesaikan URL</string>
+    <string name="lx_script_manage">Sumber LX</string>
+    <string name="lx_script_empty">Belum ada skrip</string>
+    <string name="lx_script_no_meta">tanpa metadata</string>
+    <string name="lx_script_delete">Hapus</string>
+    <string name="lx_script_paste_hint">Tempel seluruh skrip (termasuk header); kosong = papan klip</string>
+    <string name="lx_script_save">Simpan</string>
+    <string name="lx_script_paste_import">Tempel &amp; impor</string>
 </resources>

@@ -295,6 +295,15 @@ fun SourcesScreen(
             AddSourceRow(
                 onClick = { onEditSource(SourceConfig(kind = SourceKind.ADDON)) },
             )
+            // [REBITCHORD-PATCH] LX（洛雪）音源脚本：粘贴即导入，管理（启停/
+            // 删除）也在同一个弹窗里。脚本已在设备上，没有地址可编辑，所以
+            // 是独立入口而不是编辑器流程。
+            var lxManagerVisible by remember { mutableStateOf(false) }
+            RowDivider()
+            LxScriptRow(onClick = { lxManagerVisible = true })
+            if (lxManagerVisible) {
+                LxScriptManagerDialog(onDismiss = { lxManagerVisible = false })
+            }
         }
 
         // A personal library rather than a catalogue in the order above: it
@@ -679,6 +688,192 @@ private fun AddSourceRow(onClick: () -> Unit) {
 }
 
 /**
+ * [REBITCHORD-PATCH] LX（洛雪）音源脚本入口行：粘贴导入与管理共用一个
+ * 弹窗。与 [AddSourceRow] 同形状——加号同列对齐，读起来是同一族。
+ */
+@Composable
+private fun LxScriptRow(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 60.dp)
+            .padding(horizontal = ROW_INSET, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.width(24.dp))
+        Icon(
+            imageVector = SfIcons.Extension,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(ICON_SIZE),
+        )
+        Spacer(Modifier.width(ICON_GAP))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.lx_script_add),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = stringResource(R.string.lx_script_add_detail),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+            )
+        }
+    }
+}
+
+/**
+ * [REBITCHORD-PATCH] LX 脚本管理弹窗：已导入列表（启停/删除）+ 粘贴导入。
+ * 用系统对话框而不是 frosted 卡片——frosted 弹窗由 activity 统一拉起，
+ * 而这个入口的交互只需要一个普通模态。
+ */
+@Composable
+private fun LxScriptManagerDialog(onDismiss: () -> Unit) {
+    val scripts by com.music.bitchord.data.LxScriptStore.scripts.collectAsStateWithLifecycle()
+    var pasteMode by remember { mutableStateOf(false) }
+    var pastedText by remember { mutableStateOf("") }
+    var errorText by remember { mutableStateOf<String?>(null) }
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.lx_script_manage)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                if (!pasteMode) {
+                    if (scripts.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.lx_script_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                        )
+                    } else {
+                        scripts.forEach { script ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = script.name,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                    Text(
+                                        text = listOf(script.version, script.author)
+                                            .filter { it.isNotBlank() }
+                                            .joinToString(" · ")
+                                            .ifBlank { stringResource(R.string.lx_script_no_meta) },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                com.music.bitchord.ui.components.IosSwitch(
+                                    checked = script.enabled,
+                                    onCheckedChange = { enabled ->
+                                        com.music.bitchord.data.LxScriptStore.setEnabled(script.id, enabled)
+                                        val configId = SourceRegistry.configs.value
+                                            .firstOrNull {
+                                                it.kind == SourceKind.LX_SCRIPT && it.baseUrl == script.id
+                                            }?.id
+                                        when {
+                                            configId != null -> SourceRegistry.setEnabled(configId, enabled)
+                                            enabled -> com.music.bitchord.data.LxScriptStore.get(script.id)
+                                                ?.let(SourceRegistry::addLxScript)
+                                        }
+                                    },
+                                )
+                                Text(
+                                    text = stringResource(R.string.lx_script_delete),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier
+                                        .padding(start = 12.dp)
+                                        .clickable {
+                                            com.music.bitchord.data.LxScriptStore.remove(script.id)
+                                            SourceRegistry.removeLxScript(script.id)
+                                        },
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.lx_script_paste_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = pastedText,
+                        onValueChange = { pastedText = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 140.dp),
+                        textStyle = MaterialTheme.typography.bodySmall,
+                    )
+                    errorText?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                if (!pasteMode) {
+                    pasteMode = true
+                    errorText = null
+                } else {
+                    val pasted = pastedText.ifBlank {
+                        clipboard.getText()?.text.orEmpty()
+                    }
+                    when (val result = com.music.bitchord.data.LxScriptStore.import(pasted)) {
+                        is com.music.bitchord.data.LxScriptStore.ImportResult.Imported -> {
+                            SourceRegistry.addLxScript(result.script)
+                            pasteMode = false
+                            pastedText = ""
+                            errorText = null
+                        }
+                        is com.music.bitchord.data.LxScriptStore.ImportResult.Error -> {
+                            errorText = result.reason
+                        }
+                    }
+                }
+            }) {
+                Text(stringResource(if (pasteMode) R.string.lx_script_save else R.string.lx_script_paste_import))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                if (pasteMode) {
+                    pasteMode = false
+                    errorText = null
+                } else {
+                    onDismiss()
+                }
+            }) {
+                Text(stringResource(if (pasteMode) android.R.string.cancel else android.R.string.ok))
+            }
+        },
+    )
+}
+
+/**
  * Asks for Nearby devices so the Bluetooth codec can be read — the only way an
  * LDAC, LHDC or SSC UHQ headset qualifies for an addon's `checkValidLossless`. Draws
  * nothing where the permission does not exist (before Android 12) or is
@@ -805,6 +1000,7 @@ private fun SourceRow(
         Icon(
             imageVector = when (config.kind) {
                 SourceKind.ADDON -> SfIcons.Extension
+                SourceKind.LX_SCRIPT -> SfIcons.Extension
                 SourceKind.CUSTOM_MODULE -> SfIcons.Extension
                 SourceKind.MODULE -> SfIcons.Extension
                 SourceKind.JIOSAAVN -> SfIcons.GraphicEq // or some other icon

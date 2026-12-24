@@ -1634,4 +1634,13 @@
     <string name="bluetooth_lyrics_offset_title">ब्लूटूथ गीत अग्रिम सूक्ष्म-समायोजन</string>
     <string name="bluetooth_lyrics_offset_subtitle">कार की स्क्रीन गाए जाने से पहले पंक्ति दिखा रही है? इसे घटाएँ। देर से दिखा रही है? बढ़ाएँ। 0.5 सेकंड के कदम; स्थिति पंक्ति का +X.Xs इसके साथ बदलता है।</string>
     <string name="bluetooth_lyrics_offset_default">डिफ़ॉल्ट</string>
+    <string name="lx_script_add">LX स्रोत</string>
+    <string name="lx_script_add_detail">LX म्यूज़िक स्क्रिप्ट पेस्ट करें; खोज अंतर्निहित endpoints पर चलती है, स्क्रिप्ट URL बताती है</string>
+    <string name="lx_script_manage">LX स्रोत</string>
+    <string name="lx_script_empty">अभी कोई स्क्रिप्ट नहीं</string>
+    <string name="lx_script_no_meta">कोई मेटाडेटा नहीं</string>
+    <string name="lx_script_delete">हटाएँ</string>
+    <string name="lx_script_paste_hint">पूरा स्क्रिप्ट पेस्ट करें (हेडर सहित); खाली = क्लिपबोर्ड</string>
+    <string name="lx_script_save">सहेजें</string>
+    <string name="lx_script_paste_import">पेस्ट करके जोड़ें</string>
 </resources>

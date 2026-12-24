@@ -1611,4 +1611,13 @@
     <string name="bluetooth_lyrics_offset_title">ปรับละเอียดเวลาเนื้อเพลง Bluetooth ทำงานล้ำหน้า</string>
     <string name="bluetooth_lyrics_offset_subtitle">หน้าจอในรถแสดงบทร้องก่อนที่จะร้องถึง? ลดค่านี้ลง แสดงช้ากว่าที่ร้อง? เพิ่มขึ้น ทีละ 0.5 วินาที ค่า +X.Xs ในบรรทัดสถานะจะเปลี่ยนตาม</string>
     <string name="bluetooth_lyrics_offset_default">ค่าเริ่มต้น</string>
+    <string name="lx_script_add">แหล่งเพลง LX</string>
+    <string name="lx_script_add_detail">วางสคริปต์เพลง LX; การค้นหาใช้ endpoint ในตัว สคริปต์เป็นผู้หาลิงก์สตรีม</string>
+    <string name="lx_script_manage">แหล่งเพลง LX</string>
+    <string name="lx_script_empty">ยังไม่มีสคริปต์</string>
+    <string name="lx_script_no_meta">ไม่มีข้อมูลอ้างอิง</string>
+    <string name="lx_script_delete">ลบ</string>
+    <string name="lx_script_paste_hint">วางเนื้อหาสคริปต์ทั้งหมด (รวมหัวคอมเมนต์); ว่าง = คลิปบอร์ด</string>
+    <string name="lx_script_save">บันทึก</string>
+    <string name="lx_script_paste_import">วางและนำเข้า</string>
 </resources>

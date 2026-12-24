@@ -14,6 +14,7 @@ import com.music.bitchord.data.sources.addon.AddonException
 import com.music.bitchord.data.sources.addon.AddonQualityOption
 import com.music.bitchord.data.sources.addon.DetectedFormat
 import com.music.bitchord.data.sources.addon.SourceFormats
+import com.music.bitchord.data.sources.module.LxScriptRuntime
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.playback.audio.LosslessOutput
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -498,6 +499,32 @@ object SourceRegistry {
      * [existing] is carried through so editing a saved source keeps its id and
      * its on/off state; a new source gets a fresh config.
      */
+    /**
+     * [REBITCHORD-PATCH] Registers an imported LX script as a source.
+     *
+     * The script body was stored by [LxScriptStore]; this wires the source
+     * row. Same-id re-imports replace in place (the store hands back the
+     * same id), so the config is upserted rather than appended.
+     */
+    fun addLxScript(script: com.music.bitchord.data.LxScriptStore.LxScript) {
+        val next = configs.value.toMutableList()
+        val existing = next.firstOrNull { it.kind == SourceKind.LX_SCRIPT && it.baseUrl == script.id }
+        val row = (existing
+            ?: SourceConfig(kind = SourceKind.LX_SCRIPT, baseUrl = script.id))
+            .copy(
+                label = script.name,
+                enabled = existing?.enabled ?: true,
+            )
+        if (existing != null) next[next.indexOf(existing)] = row else next.add(row)
+        publish(next)
+    }
+
+    /** Drops the source row along with the script itself. */
+    fun removeLxScript(scriptId: String) {
+        publish(configs.value.filterNot { it.kind == SourceKind.LX_SCRIPT && it.baseUrl == scriptId })
+        LxScriptRuntime.unload(scriptId)
+    }
+
     suspend fun identify(url: String, existing: SourceConfig? = null): Result<SourceConfig> {
         val detected = SourceFormats.identify(url).getOrElse { return Result.failure(it) }
         return when (detected) {
@@ -583,6 +610,9 @@ object SourceRegistry {
 
     private fun build(config: SourceConfig): MusicSource = when (config.kind) {
         SourceKind.ADDON -> AddonSource(config)
+        // [REBITCHORD-PATCH] An imported LX script: the store id rides in
+        // baseUrl, the script body is read from LxScriptStore at call time.
+        SourceKind.LX_SCRIPT -> LxScriptSource(config)
         // Same protocol, same implementation — the kinds differ only in rank.
         SourceKind.CUSTOM_MODULE -> ModuleSource(config)
         SourceKind.MODULE -> ModuleSource(config)

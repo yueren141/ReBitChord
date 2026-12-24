@@ -1591,4 +1591,13 @@
     <string name="bluetooth_lyrics_offset_title">Bluetooth şarkı sözü ön süresi ince ayarı</string>
     <string name="bluetooth_lyrics_offset_subtitle">Araç ekranı söylenmeden önce bir satır mı gösteriyor? Değeri küçültün. Geç mi gösteriyor? Büyütün. 0,5 sn adımlar; durum satırındaki +X,Xs buna göre değişir.</string>
     <string name="bluetooth_lyrics_offset_default">Varsayılan</string>
+    <string name="lx_script_add">LX kaynağı</string>
+    <string name="lx_script_add_detail">Bir LX müzik betiği yapıştır; arama yerleşik uç noktalar üzerinden yapılır, betik URL\'yi çözer</string>
+    <string name="lx_script_manage">LX kaynakları</string>
+    <string name="lx_script_empty">Henüz betik yok</string>
+    <string name="lx_script_no_meta">üst veri yok</string>
+    <string name="lx_script_delete">Sil</string>
+    <string name="lx_script_paste_hint">Betik gövdesinin tamamını yapıştır (başlık dahil); boş = pano</string>
+    <string name="lx_script_save">Kaydet</string>
+    <string name="lx_script_paste_import">Yapıştır ve içe aktar</string>
 </resources>
