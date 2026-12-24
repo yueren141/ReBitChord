@@ -1600,4 +1600,18 @@
     <string name="lx_script_paste_hint">Betik gövdesinin tamamını yapıştır (başlık dahil); boş = pano</string>
     <string name="lx_script_save">Kaydet</string>
     <string name="lx_script_paste_import">Yapıştır ve içe aktar</string>
+    <string name="netease_account">NetEase Cloud Music hesabı</string>
+    <string name="netease_logged_in">Oturum açık</string>
+    <string name="netease_not_logged_in">Oturum kapalı — ücretsiz parçalar anonim çalar; daha yüksek kalite için oturum açın</string>
+    <string name="netease_logged_in_body">Oturum açık. Çalma bu hesabın haklarına göre yapılır; çıkış anonim çalmaya döner.</string>
+    <string name="netease_login_title">NetEase Music\'a giriş yap</string>
+    <string name="netease_login_hint">NetEase Cloud Music uygulamasıyla okut ve telefonda onayla</string>
+    <string name="netease_qr_creating">QR kodu oluşturuluyor…</string>
+    <string name="netease_qr_waiting">Tarama bekleniyor…</string>
+    <string name="netease_qr_scanned">Okutuldu — telefonda onayla</string>
+    <string name="netease_qr_expired">QR kodunun süresi doldu</string>
+    <string name="netease_qr_failed">QR kodu oluşturulamadı</string>
+    <string name="netease_qr_refresh">QR kodunu yenile</string>
+    <string name="netease_login_success">Giriş yapıldı</string>
+    <string name="netease_logout">Oturumu kapat</string>
 </resources>

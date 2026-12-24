@@ -1643,4 +1643,18 @@
     <string name="lx_script_paste_hint">Füge das vollständige Skript ein (inkl. Kopfkomentar); leer = Zwischenablage</string>
     <string name="lx_script_save">Speichern</string>
     <string name="lx_script_paste_import">Einfügen &amp; importieren</string>
+    <string name="netease_account">NetEase Cloud Music-Konto</string>
+    <string name="netease_logged_in">Angemeldet</string>
+    <string name="netease_not_logged_in">Nicht angemeldet — kostenlose Titel spielen anonym, nach der Anmeldung steht höhere Qualität bereit</string>
+    <string name="netease_logged_in_body">Du bist angemeldet. Die Wiedergabe folgt den Rechten dieses Kontos; Abmelden kehrt zur anonymen Wiedergabe zurück.</string>
+    <string name="netease_login_title">Bei NetEase Music anmelden</string>
+    <string name="netease_login_hint">Mit der NetEase Cloud Music App scannen und auf dem Telefon bestätigen</string>
+    <string name="netease_qr_creating">QR-Code wird erstellt…</string>
+    <string name="netease_qr_waiting">Warte auf Scan…</string>
+    <string name="netease_qr_scanned">Gescannt — auf dem Telefon bestätigen</string>
+    <string name="netease_qr_expired">QR-Code abgelaufen</string>
+    <string name="netease_qr_failed">QR-Code konnte nicht erstellt werden</string>
+    <string name="netease_qr_refresh">QR-Code aktualisieren</string>
+    <string name="netease_login_success">Angemeldet</string>
+    <string name="netease_logout">Abmelden</string>
 </resources>

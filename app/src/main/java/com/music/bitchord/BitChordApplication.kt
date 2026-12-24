@@ -174,6 +174,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // [REBITCHORD-PATCH] LX（洛雪）音源脚本库：脚本内容随源注册一起被
         // 读，必须在 SourceRegistry 的第一次 resolve 之前就绪。
         com.music.bitchord.data.LxScriptStore.init(this)
+        // [REBITCHORD-PATCH] 网易云登录凭据：音源行与取流都会读登录态。
+        com.music.bitchord.data.sources.netease.NeteaseAuthStore.init(this)
         com.music.bitchord.playback.PartyPersonalQueueStash.init(this)
         // Which tracks the listener has reverted to YouTube's own upload. Read
         // by [Song.toMediaItem], so it has to be open before the restart

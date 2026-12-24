@@ -1620,4 +1620,18 @@
     <string name="lx_script_paste_hint">วางเนื้อหาสคริปต์ทั้งหมด (รวมหัวคอมเมนต์); ว่าง = คลิปบอร์ด</string>
     <string name="lx_script_save">บันทึก</string>
     <string name="lx_script_paste_import">วางและนำเข้า</string>
+    <string name="netease_account">บัญชี NetEase Cloud Music</string>
+    <string name="netease_logged_in">เข้าสู่ระบบแล้ว</string>
+    <string name="netease_not_logged_in">ยังไม่เข้าสู่ระบบ — เพลงฟรีเล่นแบบไม่ระบุตัวตน เข้าสู่ระบบเพื่อคุณภาพสูงขึ้น</string>
+    <string name="netease_logged_in_body">คุณเข้าสู่ระบบอยู่ การเล่นเป็นไปตามสิทธิ์ของบัญชีนี้ ออกจากระบบเพื่อกลับไปเล่นแบบไม่ระบุตัวตน</string>
+    <string name="netease_login_title">เข้าสู่ระบบ NetEase Music</string>
+    <string name="netease_login_hint">สแกนด้วยแอป NetEase Cloud Music แล้วยืนยันบนโทรศัพท์</string>
+    <string name="netease_qr_creating">กำลังสร้าง QR…</string>
+    <string name="netease_qr_waiting">รอการสแกน…</string>
+    <string name="netease_qr_scanned">สแกนแล้ว — ยืนยันบนโทรศัพท์</string>
+    <string name="netease_qr_expired">QR หมดอายุแล้ว</string>
+    <string name="netease_qr_failed">สร้าง QR ไม่สำเร็จ</string>
+    <string name="netease_qr_refresh">สร้าง QR ใหม่</string>
+    <string name="netease_login_success">เข้าสู่ระบบสำเร็จ</string>
+    <string name="netease_logout">ออกจากระบบ</string>
 </resources>

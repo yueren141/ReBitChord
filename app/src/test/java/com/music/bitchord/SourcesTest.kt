@@ -607,6 +607,14 @@ class SourcesTest {
     }
 
     @Test
+    fun `NetEase is seeded on by default - anonymous playback works without opt-in`() {
+        val sources = SourceRegistry.sourcesForInit(emptyList(), forceJioSaavnOff = true)
+        val netease = sources.single { it.kind == SourceKind.NETEASE }
+        assertTrue(netease.enabled)
+        assertFalse(netease.kind.needsServer)
+    }
+
+    @Test
     fun `the opt-in migration disables JioSaavn once for existing installs`() {
         val previouslyEnabled = SourceConfig(kind = SourceKind.JIOSAAVN, enabled = true)
 

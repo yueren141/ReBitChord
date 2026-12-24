@@ -148,6 +148,28 @@ enum class SourceKind(
         rank = 1,
     ),
 
+    /**
+     * [REBITCHORD-PATCH] 网易云音乐聚合源——内置的第一方中文目录。
+     *
+     * 与 [JIOSAAVN] 同级（同为内置的补充曲库），但排在它前面：对这台
+     * app 的主要受众，网易是中文曲目的第一来源。匿名即可搜索并播放免费
+     * 曲目；扫码登录后按账号权益解锁更高音质。详见
+     * [NeteaseSource][com.music.bitchord.data.sources.netease.NeteaseSource]。
+     *
+     * [canServeLossless] 刻意 false：网易拿不到无损时可以给 320k，这不是
+     * "没有能服务的音质"，而是"按权益给了能给的"——把 true 留给"回答
+     * 不了就整源跳过"的语义，会让 HIGH 天花板的连接错失整个网易目录。
+     */
+    NETEASE(
+        label = "NetEase",
+        detail = "网易云音乐聚合源。匿名可搜索并播放免费曲目，扫码登录后按账号权益解锁更高音质。",
+        labels = listOf("Free", "VIP", "320k+"),
+        needsServer = false,
+        canServeLossless = false,
+        worthPrefetching = true,
+        rank = 2,
+    ),
+
     JIOSAAVN(
         label = "JioSaavn",
         detail = "Optional JioSaavn streams up to 320kbps AAC/MP4. Catalogue matching can select the wrong song.",

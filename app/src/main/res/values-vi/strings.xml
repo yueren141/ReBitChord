@@ -1554,4 +1554,18 @@
     <string name="lx_script_paste_hint">Dán toàn bộ nội dung script (gồm cả phần đầu); trống = clipboard</string>
     <string name="lx_script_save">Lưu</string>
     <string name="lx_script_paste_import">Dán và nhập</string>
+    <string name="netease_account">Tài khoản NetEase Cloud Music</string>
+    <string name="netease_logged_in">Đã đăng nhập</string>
+    <string name="netease_not_logged_in">Chưa đăng nhập — bài miễn phí phát ẩn danh; đăng nhập để mở chất lượng cao hơn</string>
+    <string name="netease_logged_in_body">Bạn đã đăng nhập. Phát theo quyền của tài khoản này; đăng xuất sẽ quay lại phát ẩn danh.</string>
+    <string name="netease_login_title">Đăng nhập NetEase Music</string>
+    <string name="netease_login_hint">Quét bằng ứng dụng NetEase Cloud Music rồi xác nhận trên điện thoại</string>
+    <string name="netease_qr_creating">Đang tạo mã QR…</string>
+    <string name="netease_qr_waiting">Đang chờ quét…</string>
+    <string name="netease_qr_scanned">Đã quét — xác nhận trên điện thoại</string>
+    <string name="netease_qr_expired">Mã QR đã hết hạn</string>
+    <string name="netease_qr_failed">Không tạo được mã QR</string>
+    <string name="netease_qr_refresh">Làm mới mã QR</string>
+    <string name="netease_login_success">Đăng nhập thành công</string>
+    <string name="netease_logout">Đăng xuất</string>
 </resources>

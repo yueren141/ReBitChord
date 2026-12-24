@@ -1687,4 +1687,18 @@
     <string name="lx_script_paste_hint">Вставьте весь скрипт (с шапкой); пусто = буфер обмена</string>
     <string name="lx_script_save">Сохранить</string>
     <string name="lx_script_paste_import">Вставить и добавить</string>
+    <string name="netease_account">Аккаунт NetEase Cloud Music</string>
+    <string name="netease_logged_in">Выполнен вход</string>
+    <string name="netease_not_logged_in">Нет входа — бесплатные треки играют анонимно; войдите для более высокого качества</string>
+    <string name="netease_logged_in_body">Вы вошли. Воспроизведение следует правам этого аккаунта; выход вернёт анонимное воспроизведение.</string>
+    <string name="netease_login_title">Войти в NetEase Music</string>
+    <string name="netease_login_hint">Отсканируйте приложением NetEase Cloud Music и подтвердите на телефоне</string>
+    <string name="netease_qr_creating">Создание QR-кода…</string>
+    <string name="netease_qr_waiting">Ожидание сканирования…</string>
+    <string name="netease_qr_scanned">Отсканировано — подтвердите на телефоне</string>
+    <string name="netease_qr_expired">Срок действия QR-кода истёк</string>
+    <string name="netease_qr_failed">Не удалось создать QR-код</string>
+    <string name="netease_qr_refresh">Обновить QR-код</string>
+    <string name="netease_login_success">Вход выполнен</string>
+    <string name="netease_logout">Выйти</string>
 </resources>

@@ -1643,4 +1643,18 @@
     <string name="lx_script_paste_hint">पूरा स्क्रिप्ट पेस्ट करें (हेडर सहित); खाली = क्लिपबोर्ड</string>
     <string name="lx_script_save">सहेजें</string>
     <string name="lx_script_paste_import">पेस्ट करके जोड़ें</string>
+    <string name="netease_account">NetEase Cloud Music खाता</string>
+    <string name="netease_logged_in">लॉग इन है</string>
+    <string name="netease_not_logged_in">लॉग इन नहीं — मुफ़्त गाने गुमनाम रूप से चलते हैं; उच्च गुणवत्ता के लिए लॉग इन करें</string>
+    <string name="netease_logged_in_body">आप लॉग इन हैं। प्लेबैक इस खाते के अधिकारों के अनुसार होगा; लॉग आउट पर गुमनाम प्लेबैक पर लौट जाएँगे।</string>
+    <string name="netease_login_title">NetEase Music में लॉग इन करें</string>
+    <string name="netease_login_hint">NetEase Cloud Music ऐप से स्कैन करें और फ़ोन पर पुष्टि करें</string>
+    <string name="netease_qr_creating">QR कोड बन रहा है…</string>
+    <string name="netease_qr_waiting">स्कैन की प्रतीक्षा…</string>
+    <string name="netease_qr_scanned">स्कैन हो गया — फ़ोन पर पुष्टि करें</string>
+    <string name="netease_qr_expired">QR कोड की अवधि समाप्त</string>
+    <string name="netease_qr_failed">QR कोड नहीं बन सका</string>
+    <string name="netease_qr_refresh">QR कोड रिफ़्रेश करें</string>
+    <string name="netease_login_success">लॉग इन हो गया</string>
+    <string name="netease_logout">लॉग आउट</string>
 </resources>

@@ -1653,4 +1653,18 @@
     <string name="lx_script_paste_hint">Cole o script completo (incluindo o cabeçalho); vazio usa a área de transferência</string>
     <string name="lx_script_save">Salvar</string>
     <string name="lx_script_paste_import">Colar e importar</string>
+    <string name="netease_account">Conta NetEase Cloud Music</string>
+    <string name="netease_logged_in">Sessão iniciada</string>
+    <string name="netease_not_logged_in">Sem sessão — faixas gratuitas tocam em anônimo; entre para mais qualidade</string>
+    <string name="netease_logged_in_body">Você está com a sessão iniciada. A reprodução segue os privilégios desta conta; sair volta à reprodução anônima.</string>
+    <string name="netease_login_title">Entrar no NetEase Music</string>
+    <string name="netease_login_hint">Escaneie com o app NetEase Cloud Music e confirme no telefone</string>
+    <string name="netease_qr_creating">Gerando código QR…</string>
+    <string name="netease_qr_waiting">Aguardando a leitura…</string>
+    <string name="netease_qr_scanned">Lido — confirme no telefone</string>
+    <string name="netease_qr_expired">O código QR expirou</string>
+    <string name="netease_qr_failed">Não foi possível gerar o código QR</string>
+    <string name="netease_qr_refresh">Atualizar código QR</string>
+    <string name="netease_login_success">Sessão iniciada</string>
+    <string name="netease_logout">Sair</string>
 </resources>

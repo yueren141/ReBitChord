@@ -1653,4 +1653,18 @@
     <string name="lx_script_paste_hint">הדביקו את הסקריפט המלא (כולל כותרת); ריק = לוח העריכה</string>
     <string name="lx_script_save">שמירה</string>
     <string name="lx_script_paste_import">הדבקה וייבוא</string>
+    <string name="netease_account">חשבון NetEase Cloud Music</string>
+    <string name="netease_logged_in">מחובר</string>
+    <string name="netease_not_logged_in">לא מחובר — שירים חינמיים מתנגנים באופן אנונימי; התחברות פותחת איכות גבוהה יותר</string>
+    <string name="netease_logged_in_body">אתה מחובר. ההשמעה לפי הרשאות החשבון; התנתקות חוזרת להשמעה אנונימית.</string>
+    <string name="netease_login_title">התחברות ל-NetEase Music</string>
+    <string name="netease_login_hint">סרוק עם אפליקציית NetEase Cloud Music ואשר בטלפון</string>
+    <string name="netease_qr_creating">יוצר קוד QR…</string>
+    <string name="netease_qr_waiting">ממתין לסריקה…</string>
+    <string name="netease_qr_scanned">נסרק — אשר בטלפון</string>
+    <string name="netease_qr_expired">קוד ה-QR פג תוקף</string>
+    <string name="netease_qr_failed">יצירת קוד QR נכשלה</string>
+    <string name="netease_qr_refresh">רענון קוד QR</string>
+    <string name="netease_login_success">ההתחברות הושלמה</string>
+    <string name="netease_logout">התנתקות</string>
 </resources>

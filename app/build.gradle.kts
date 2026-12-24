@@ -499,6 +499,10 @@ dependencies {
     // the OkHttp version already on the runtime classpath.
     testImplementation("com.squareup.okhttp3:mockwebserver:5.3.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    // Real org.json for the unit tests: the android.jar stub's JSONObject
+    // returns defaults under isReturnDefaultValues, which no parser can
+    // survive. The Maven artifact shadows it on the test classpath only.
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 }

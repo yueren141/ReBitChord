@@ -1490,4 +1490,18 @@
     <string name="lx_script_paste_hint">스크립트 전체를 붙여넣기 (헤더 포함); 비우면 클립보드 사용</string>
     <string name="lx_script_save">저장</string>
     <string name="lx_script_paste_import">붙여넣어 추가</string>
+    <string name="netease_account">NetEase Cloud Music 계정</string>
+    <string name="netease_logged_in">로그인됨</string>
+    <string name="netease_not_logged_in">로그인되지 않음 — 무료 곡은 익명으로 재생되며, 로그인하면 더 높은 음질이 열립니다</string>
+    <string name="netease_logged_in_body">로그인 중입니다. 재생은 이 계정의 권한을 따릅니다. 로그아웃하면 익명 재생으로 돌아갑니다.</string>
+    <string name="netease_login_title">NetEase Cloud Music 로그인</string>
+    <string name="netease_login_hint">NetEase Cloud Music 앱으로 스캔한 뒤 휴대폰에서 확인하세요</string>
+    <string name="netease_qr_creating">QR 코드 생성 중…</string>
+    <string name="netease_qr_waiting">스캔 대기 중…</string>
+    <string name="netease_qr_scanned">스캔됨 — 휴대폰에서 확인하세요</string>
+    <string name="netease_qr_expired">QR 코드가 만료되었습니다</string>
+    <string name="netease_qr_failed">QR 코드를 생성할 수 없습니다</string>
+    <string name="netease_qr_refresh">QR 코드 새로 고침</string>
+    <string name="netease_login_success">로그인되었습니다</string>
+    <string name="netease_logout">로그아웃</string>
 </resources>

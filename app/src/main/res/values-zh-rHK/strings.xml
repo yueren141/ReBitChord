@@ -1614,4 +1614,18 @@
     <string name="lx_script_paste_hint">貼上完整腳本內容（含頭部註釋）；留空則讀取剪貼簿</string>
     <string name="lx_script_save">儲存</string>
     <string name="lx_script_paste_import">貼上匯入</string>
+    <string name="netease_account">網易雲音樂帳戶</string>
+    <string name="netease_logged_in">已登入</string>
+    <string name="netease_not_logged_in">未登入——可匿名播放免費曲目，登入後解鎖更高音質</string>
+    <string name="netease_logged_in_body">目前已登入。播放依本帳戶權益提供；登出後將回到匿名播放。</string>
+    <string name="netease_login_title">登入網易雲音樂</string>
+    <string name="netease_login_hint">使用網易雲音樂 App 掃描，然後在手機上確認</string>
+    <string name="netease_qr_creating">正在產生 QR 碼…</string>
+    <string name="netease_qr_waiting">等待掃描…</string>
+    <string name="netease_qr_scanned">已掃描——請在手機上確認</string>
+    <string name="netease_qr_expired">QR 碼已過期</string>
+    <string name="netease_qr_failed">無法產生 QR 碼</string>
+    <string name="netease_qr_refresh">重新產生 QR 碼</string>
+    <string name="netease_login_success">登入成功</string>
+    <string name="netease_logout">登出</string>
 </resources>

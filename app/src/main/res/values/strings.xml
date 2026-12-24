@@ -1521,4 +1521,18 @@
     <string name="lx_script_paste_hint">Paste the full script body (header comments included); the clipboard is used when left empty</string>
     <string name="lx_script_save">Save</string>
     <string name="lx_script_paste_import">Paste &amp; import</string>
+    <string name="netease_account">NetEase Music account</string>
+    <string name="netease_logged_in">Logged in</string>
+    <string name="netease_not_logged_in">Not logged in — free tracks play anonymously, sign in to unlock higher quality</string>
+    <string name="netease_logged_in_body">You are signed in. Playback follows this account\'s privileges; signing out returns to anonymous playback.</string>
+    <string name="netease_login_title">Sign in to NetEase Music</string>
+    <string name="netease_login_hint">Scan with the NetEase Cloud Music app, then confirm on your phone</string>
+    <string name="netease_qr_creating">Creating QR code…</string>
+    <string name="netease_qr_waiting">Waiting for scan…</string>
+    <string name="netease_qr_scanned">Scanned — confirm on your phone</string>
+    <string name="netease_qr_expired">QR code expired</string>
+    <string name="netease_qr_failed">Couldn\'t create the QR code</string>
+    <string name="netease_qr_refresh">Refresh QR code</string>
+    <string name="netease_login_success">Signed in</string>
+    <string name="netease_logout">Sign out</string>
 </resources>

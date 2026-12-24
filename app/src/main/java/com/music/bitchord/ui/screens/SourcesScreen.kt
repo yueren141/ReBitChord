@@ -304,6 +304,15 @@ fun SourcesScreen(
             if (lxManagerVisible) {
                 LxScriptManagerDialog(onDismiss = { lxManagerVisible = false })
             }
+
+            // [REBITCHORD-PATCH] 网易云账号：扫码登录 / 退出登录。源行本身
+            // 在上面的列表里（内置 kind），这里只管凭据。
+            var neteaseLoginVisible by remember { mutableStateOf(false) }
+            RowDivider()
+            NeteaseAuthRow(onClick = { neteaseLoginVisible = true })
+            if (neteaseLoginVisible) {
+                NeteaseLoginDialog(onDismiss = { neteaseLoginVisible = false })
+            }
         }
 
         // A personal library rather than a catalogue in the order above: it
@@ -874,6 +883,218 @@ private fun LxScriptManagerDialog(onDismiss: () -> Unit) {
 }
 
 /**
+ * [REBITCHORD-PATCH] 网易云账号行：登录态一句话，点开是扫码弹窗。与
+ * [LxScriptRow] 同形状——图标同列对齐，读起来是同一族。
+ */
+@Composable
+private fun NeteaseAuthRow(onClick: () -> Unit) {
+    val loggedIn by com.music.bitchord.data.sources.netease.NeteaseAuthStore.loginState
+        .collectAsStateWithLifecycle()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 60.dp)
+            .padding(horizontal = ROW_INSET, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.width(24.dp))
+        Icon(
+            imageVector = SfIcons.MusicNote,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(ICON_SIZE),
+        )
+        Spacer(Modifier.width(ICON_GAP))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.netease_account),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = stringResource(
+                    if (loggedIn) R.string.netease_logged_in else R.string.netease_not_logged_in,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+            )
+        }
+    }
+}
+
+/** 扫码弹窗的阶段；轮询只在 Showing/Scanned 两个态进行。 */
+private enum class NeteaseQrPhase { Creating, Showing, Scanned, Expired, Failed, Success }
+
+/**
+ * [REBITCHORD-PATCH] 网易云扫码登录弹窗。
+ *
+ * 已登录先给退出；退出后（或本来就未登录）画二维码并每 2.5s 轮询一次。
+ * 码过期停在本地等刷新——不在后台自动换码，换一张码手机端就得重新扫，
+ * 让人自己按刷新更诚实。轮询跑在 [LaunchedEffect] 里，弹窗一关就断。
+ */
+@Composable
+private fun NeteaseLoginDialog(onDismiss: () -> Unit) {
+    val loggedIn by com.music.bitchord.data.sources.netease.NeteaseAuthStore.loginState
+        .collectAsStateWithLifecycle()
+    var forceQr by remember { mutableStateOf(false) }
+    // 出弹窗时的登录态决定先给哪个面板；退出登录当场换到扫码面板。
+    val showQr = forceQr || !loggedIn
+
+    var phase by remember { mutableStateOf(NeteaseQrPhase.Creating) }
+    var qr by remember { mutableStateOf<com.music.bitchord.data.sources.netease.NeteaseQrCreate?>(null) }
+    var createTick by remember { mutableIntStateOf(0) }
+
+    val client = remember { com.music.bitchord.data.sources.netease.NeteaseClient() }
+
+    LaunchedEffect(createTick, showQr) {
+        if (!showQr) return@LaunchedEffect
+        phase = NeteaseQrPhase.Creating
+        runCatching { client.qrCreate() }
+            .onSuccess {
+                qr = it
+                phase = NeteaseQrPhase.Showing
+            }
+            .onFailure {
+                qr = null
+                phase = NeteaseQrPhase.Failed
+            }
+    }
+
+    LaunchedEffect(qr?.key) {
+        val key = qr?.key ?: return@LaunchedEffect
+        while (true) {
+            kotlinx.coroutines.delay(2500)
+            val poll = runCatching { client.qrCheck(key) }.getOrNull() ?: continue
+            when {
+                poll.confirmed -> {
+                    phase = NeteaseQrPhase.Success
+                    kotlinx.coroutines.delay(600)
+                    onDismiss()
+                    return@LaunchedEffect
+                }
+                poll.expired -> {
+                    phase = NeteaseQrPhase.Expired
+                    return@LaunchedEffect
+                }
+                poll.scanned -> phase = NeteaseQrPhase.Scanned
+                poll.waiting -> if (phase == NeteaseQrPhase.Scanned) phase = NeteaseQrPhase.Showing
+            }
+        }
+    }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(
+                    if (showQr) R.string.netease_login_title else R.string.netease_account,
+                ),
+            )
+        },
+        text = {
+            Column {
+                if (!showQr) {
+                    Text(
+                        text = stringResource(R.string.netease_logged_in_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    when (phase) {
+                        NeteaseQrPhase.Creating -> {
+                            Text(
+                                text = stringResource(R.string.netease_qr_creating),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        NeteaseQrPhase.Showing, NeteaseQrPhase.Scanned -> {
+                            qr?.let {
+                                com.music.bitchord.ui.components.QrCode(
+                                    content = it.qrContent,
+                                    size = 220.dp,
+                                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                                )
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = stringResource(
+                                    if (phase == NeteaseQrPhase.Scanned) {
+                                        R.string.netease_qr_scanned
+                                    } else {
+                                        R.string.netease_qr_waiting
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(R.string.netease_login_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                            )
+                        }
+                        NeteaseQrPhase.Expired, NeteaseQrPhase.Failed -> {
+                            Text(
+                                text = stringResource(
+                                    if (phase == NeteaseQrPhase.Expired) {
+                                        R.string.netease_qr_expired
+                                    } else {
+                                        R.string.netease_qr_failed
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        NeteaseQrPhase.Success -> {
+                            Text(
+                                text = stringResource(R.string.netease_login_success),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                onClick = {
+                    if (!showQr) {
+                        com.music.bitchord.data.sources.netease.NeteaseAuthStore.clear()
+                        forceQr = true
+                    } else if (phase == NeteaseQrPhase.Expired || phase == NeteaseQrPhase.Failed) {
+                        createTick++
+                    } else {
+                        onDismiss()
+                    }
+                },
+            ) {
+                Text(
+                    stringResource(
+                        when {
+                            !showQr -> R.string.netease_logout
+                            phase == NeteaseQrPhase.Expired ||
+                                phase == NeteaseQrPhase.Failed -> R.string.netease_qr_refresh
+                            else -> R.string.close
+                        },
+                    ),
+                )
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+    )
+}
+
+/**
  * Asks for Nearby devices so the Bluetooth codec can be read — the only way an
  * LDAC, LHDC or SSC UHQ headset qualifies for an addon's `checkValidLossless`. Draws
  * nothing where the permission does not exist (before Android 12) or is
@@ -1001,6 +1222,7 @@ private fun SourceRow(
             imageVector = when (config.kind) {
                 SourceKind.ADDON -> SfIcons.Extension
                 SourceKind.LX_SCRIPT -> SfIcons.Extension
+                SourceKind.NETEASE -> SfIcons.MusicNote
                 SourceKind.CUSTOM_MODULE -> SfIcons.Extension
                 SourceKind.MODULE -> SfIcons.Extension
                 SourceKind.JIOSAAVN -> SfIcons.GraphicEq // or some other icon

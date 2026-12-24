@@ -1614,4 +1614,18 @@
     <string name="lx_script_paste_hint">Tempel seluruh skrip (termasuk header); kosong = papan klip</string>
     <string name="lx_script_save">Simpan</string>
     <string name="lx_script_paste_import">Tempel &amp; impor</string>
+    <string name="netease_account">Akun NetEase Cloud Music</string>
+    <string name="netease_logged_in">Masuk</string>
+    <string name="netease_not_logged_in">Belum masuk — lagu gratis diputar anonim; masuk untuk kualitas lebih tinggi</string>
+    <string name="netease_logged_in_body">Anda masuk. Pemutaran mengikuti hak akun ini; keluar kembali ke pemutaran anonim.</string>
+    <string name="netease_login_title">Masuk ke NetEase Music</string>
+    <string name="netease_login_hint">Pindai dengan aplikasi NetEase Cloud Music lalu konfirmasi di ponsel</string>
+    <string name="netease_qr_creating">Membuat kode QR…</string>
+    <string name="netease_qr_waiting">Menunggu pindai…</string>
+    <string name="netease_qr_scanned">Dipindai — konfirmasi di ponsel</string>
+    <string name="netease_qr_expired">Kode QR kedaluwarsa</string>
+    <string name="netease_qr_failed">Tidak dapat membuat kode QR</string>
+    <string name="netease_qr_refresh">Segarkan kode QR</string>
+    <string name="netease_login_success">Berhasil masuk</string>
+    <string name="netease_logout">Keluar</string>
 </resources>
