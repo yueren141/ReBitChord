@@ -1682,4 +1682,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">Włączone · Nie znaleziono zsynchronizowanego tekstu dla tego utworu — spróbuj innych źródeł tekstu</string>
     <string name="bluetooth_lyrics_status_active">Włączone · Wysyłanie tekstu do urządzenia Bluetooth — tytuł powiadomienia też się zmienia</string>
 
+    <string name="bluetooth_lyrics_offset_title">Dostrajanie wyprzedzenia tekstu Bluetooth</string>
+    <string name="bluetooth_lyrics_offset_subtitle">Ekran w samochodzie pokazuje linijkę, zanim zostanie zaśpiewana? Zmniejsz wartość. Pokazuje ją za późno? Zwiększ. Kroki co 0,5 s; wartość +X,Xs w linii stanu zmienia się wraz z nią.</string>
+    <string name="bluetooth_lyrics_offset_default">Domyślne</string>
 </resources>

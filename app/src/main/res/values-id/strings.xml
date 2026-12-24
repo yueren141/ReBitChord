@@ -1601,4 +1601,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">Aktif · Lirik tersinkron tidak ditemukan untuk lagu ini — coba sumber lirik lain di Sumber lirik</string>
     <string name="bluetooth_lyrics_status_active">Aktif · Mengirim lirik ke perangkat Bluetooth — judul notifikasi ponsel juga ikut berubah</string>
 
+    <string name="bluetooth_lyrics_offset_title">Penyetelan halus kemajuan lirik Bluetooth</string>
+    <string name="bluetooth_lyrics_offset_subtitle">Layar mobil menampilkan baris sebelum dinyanyikan? Turunkan nilainya. Muncul terlambat? Naikkan. Langkah 0,5 detik; nilai +X,Xs pada baris status mengikutinya.</string>
+    <string name="bluetooth_lyrics_offset_default">Bawaan</string>
 </resources>

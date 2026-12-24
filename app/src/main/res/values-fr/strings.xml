@@ -1636,4 +1636,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">Activé · Aucune paroles synchronisées trouvées pour ce titre — essayez d\'autres sources de paroles</string>
     <string name="bluetooth_lyrics_status_active">Activé · Envoi des paroles vers l\'appareil Bluetooth — le titre de la notification change aussi</string>
 
+    <string name="bluetooth_lyrics_offset_title">Réglage fin de l\'avance des paroles Bluetooth</string>
+    <string name="bluetooth_lyrics_offset_subtitle">L\'autoradio affiche une ligne avant qu\'elle ne soit chantée ? Réduisez la valeur. Affichage en retard ? Augmentez-la. Par pas de 0,5 s ; le +X,Xs de la ligne d\'état suit.</string>
+    <string name="bluetooth_lyrics_offset_default">Par défaut</string>
 </resources>

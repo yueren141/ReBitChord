@@ -1054,7 +1054,7 @@ class PlaybackService : MediaLibraryService() {
     private var btLyricsCurrentLine: String? = null
 
     // [REBITCHORD-PATCH] 蓝牙歌词提前量的自动适配。固定基线只抵蓝牙栈与
-    // 车机渲染的固定传播滞后（亮屏且前台 2s；黑屏/后台 7s，依据与拆分理由
+    // 车机渲染的固定传播滞后（亮屏且前台 2s；黑屏/后台 4s，依据与下调理由
     // 见 [AVRCP_LYRICS_LEAD_BG_MS] 处的实测记录）；App 退到后台后，系统的
     // 省电策略（Doze、厂商后台管控）会推迟歌词 tick 的执行——250ms 一次的
     // tick 被拖到几秒才跑一次，行变化就只能等下一次 tick 才发布，车机上就
@@ -9089,8 +9089,14 @@ class PlaybackService : MediaLibraryService() {
         val pos = crossfade?.loopPositionMs() ?: exoPlayer.currentPosition
         val nextBoundary = lines.firstOrNull { it.timeMs > pos }?.timeMs
             ?: return BT_LYRICS_TICK_MS
-        val nearest = minOf(nextBoundary - btLeadMs, nextBoundary) - pos
-        return nearest.coerceIn(30L, BT_LYRICS_TICK_MS)
+        // [REBITCHORD-PATCH] 取行时刻与到它的间隔都是媒体毫秒；倍速播放时
+        // 墙钟走过同样的间隔更快，除以倍速折回墙钟再睡（见 [BtLyricsMath]）。
+        val speed = exoPlayer.playbackParameters.speed
+        val nextAheadMedia = minOf(
+            nextBoundary - (btLeadMs * speed).toLong(),
+            nextBoundary,
+        )
+        return BtLyricsMath.beatDelayWallMs(nextAheadMedia - pos, speed, 30L, BT_LYRICS_TICK_MS)
     }
 
     /**
@@ -9099,7 +9105,9 @@ class PlaybackService : MediaLibraryService() {
      * 平均：节流是持续的，快升（60% 权重）跟住；回前台后 tick 恢复准点，
      * 慢降（每拍 5%，几秒内回落），避免提前量来回抖。最终提前量 = 传播补偿
      * 基线（亮屏且前台 [AVRCP_LYRICS_LEAD_MS]，黑屏/后台
-     * [AVRCP_LYRICS_LEAD_BG_MS]，见该常量的实测记录）+ 迟到量平滑值，封顶
+     * [AVRCP_LYRICS_LEAD_BG_MS]，见该常量的实测记录）+ 用户校准偏移
+     * （[AppSettings.bluetoothLyricsOffsetMs]，蓝牙传播那半段量不到、每台
+     * 车机/耳机还不一样，交给自己拧）+ 迟到量平滑值，封顶
      * [BT_LYRICS_LEAD_MAX_MS]——超过它的节流（深度 Doze 之类）无解，提前量
      * 再大也只是让整段歌词大幅超前。
      */
@@ -9111,16 +9119,20 @@ class PlaybackService : MediaLibraryService() {
             .toDouble()
         val weight = if (excess > btTickLagEma) 0.6 else 0.05
         btTickLagEma += (excess - btTickLagEma) * weight
-        btLeadMs = (base + btTickLagEma)
-            .toLong()
-            .coerceIn(base, BT_LYRICS_LEAD_MAX_MS)
+        btLeadMs = BtLyricsMath.leadWallMs(
+            baseMs = base,
+            userOffsetMs = AppSettings.bluetoothLyricsOffsetMs.value.toLong(),
+            lagEmaMs = btTickLagEma,
+            maxMs = BT_LYRICS_LEAD_MAX_MS,
+        )
     }
 
     /**
      * [REBITCHORD-PATCH] 传播补偿基线取哪一档：「亮屏且 App 在前台」两个条件
      * 都成立才是亮屏场景（实测传播半段 1~2s）；黑屏或切后台任一不成立即视为
-     * 后台场景（实测 ~7.4s，见 [AVRCP_LYRICS_LEAD_BG_MS]）。电表读不到屏幕
-     * 状态（国产 ROM 偶发）时按亮屏处理，宁可小提前量也不冒超前风险。
+     * 后台场景（量级估计 ~4s，实测与下调记录见 [AVRCP_LYRICS_LEAD_BG_MS]）。
+     * 电表读不到屏幕状态（国产 ROM 偶发）时按亮屏处理，宁可小提前量也不冒
+     * 超前风险；设备差由用户校准偏移兜底。
      */
     private fun btLeadBaseMs(): Long =
         if ((btPowerManager?.isInteractive ?: true) && btAppOnScreen) {
@@ -9262,13 +9274,16 @@ class PlaybackService : MediaLibraryService() {
         // 取行，抵消蓝牙栈与车机渲染的传播滞后；基线随亮屏/黑屏与前后台切换，
         // 并随后台节流自动加大（见 [noteBtTickGap]）。换行时同样要发布——
         // getMediaMetadata 只在元数据广播时被读，不发布就永远停在旧行上。
+        // btLeadMs 是墙钟量纲，取行在媒体时间轴上进行：倍速播放时媒体轴
+        // 走得更快，同样的墙钟滞后对应更多的媒体提前量，乘上倍速换算。
         val previousBtLine = btLyricsCurrentLine
         var btLineStartMs = -1L
+        val btSpeed = exoPlayer.playbackParameters.speed
+        val ahead = BtLyricsMath.aheadMediaMs(pos, btLeadMs, btSpeed)
         btLyricsCurrentLine =
             if (lines != null && lines.isNotEmpty() && btLyricsEnabled &&
                 isBluetoothAudioConnected()
             ) {
-                val ahead = pos + btLeadMs
                 val idx = lines.indexOfLast { it.timeMs <= ahead }
                 val line = lines.getOrNull(idx)
                 if (line != null && !line.isGap && line.text.isNotBlank() &&
@@ -9285,11 +9300,15 @@ class PlaybackService : MediaLibraryService() {
         val btLineChanged = previousBtLine != btLyricsCurrentLine
 
         // [REBITCHORD-PATCH] 发布延迟实测：这一行理想的发布拍是「进度 + 提前量
-        // 恰好越过行起始」，实际发布时进度越过的毫秒数就是被拖慢的量。只统计
-        // 换到真实歌词行的前行切换，观测钳在 0~5s——seek 跳行带来的大跳不进
-        // 均值。EMA 平滑与 btTickLagEma 同策略（快升慢降）。
+        // 恰好越过行起始」，实际发布时进度越过的毫秒数就是被拖慢的量。差值
+        // 量出来是媒体毫秒，除以倍速折回墙钟再进均值，才与 tick 迟到量同
+        // 量纲。只统计换到真实歌词行的前行切换，观测钳在 0~5s——seek 跳行
+        // 带来的大跳不进均值。EMA 平滑与 btTickLagEma 同策略（快升慢降）。
         if (btLineChanged && btLineStartMs >= 0) {
-            val observation = (pos + btLeadMs - btLineStartMs).coerceIn(0L, 5_000L).toDouble()
+            val observation = BtLyricsMath
+                .detectionWallMs(ahead - btLineStartMs, btSpeed)
+                .coerceIn(0L, 5_000L)
+                .toDouble()
             val weight = if (observation > btDetectionLagEma) 0.4 else 0.05
             btDetectionLagEma += (observation - btDetectionLagEma) * weight
         }
@@ -11105,18 +11124,25 @@ class PlaybackService : MediaLibraryService() {
          * 2026-12-18 视频现场实测（帧级证据）：黑屏下本机车机显示当前歌词行
          * 迟到约 5.4s——车机自己的时钟在读到 01:12 时才切到「我恨明月高悬
          * 为何独不照我」，该行 LRC 真实起始是 1:06.81（音频链 offset 61.04s
-         * 独立互证，残差 <0.1s）。即该场景传播+渲染半段约 7.4s，原 2s 固定
-         * 补偿远远不够，而 tick 迟到 EMA 量不到这半段（tick 准点时观测恒为
-         * 0）。基线因此按屏幕状态拆分：亮屏且前台保持 2s，黑屏/后台取
-         * [AVRCP_LYRICS_LEAD_BG_MS]；tick 迟到部分仍按 [noteBtTickGap] 自动
-         * 适配。
+         * 独立互证，残差 <0.1s）。即该场景端到端约 7.4s（2s 基线补偿后仍迟
+         * 5.4s），原 2s 固定补偿远远不够。基线因此按屏幕状态拆分：亮屏且
+         * 前台保持 2s，黑屏/后台取 [AVRCP_LYRICS_LEAD_BG_MS]；tick 迟到部分
+         * 仍按 [noteBtTickGap] 自动适配。
+         *
+         * 2026-12-24 复盘下调：7.4s 的端到端实测里含着当时手机端的发布延迟
+         * （黑屏后台 tick 被节流，见 [btDetectionLagEma] 的量级）——而那部分
+         * 现在由 EMA 单独补偿，基线里再放一整份就成了两份重复计入，黑屏下
+         * 歌词显著超前。基线只保留蓝牙传播 + 车机渲染那半段的量级估计
+         * （~4s）；量不到的设备差（不同车机/耳机/ROM 传播差异不小）交给用户
+         * 校准偏移 [AppSettings.bluetoothLyricsOffsetMs] 与诊断行显示的
+         * 总提前量自行拧准。宁可起步偏小迟半拍，也不要一上来就超前。
          */
         // 蓝牙歌词：常规节拍、固定传播补偿基线（亮屏/黑屏两档）、自动适配
         // 的提前量上限（12s：黑屏/后台被深度节流时单拍迟到可到 10s 级，
         // 8s 不够兜）。
         const val BT_LYRICS_TICK_MS = 250L
         const val AVRCP_LYRICS_LEAD_MS = 2_000L
-        const val AVRCP_LYRICS_LEAD_BG_MS = 7_000L
+        const val AVRCP_LYRICS_LEAD_BG_MS = 4_000L
         const val BT_LYRICS_LEAD_MAX_MS = 12_000L
         const val MEDIA_ROOT_ID = "root"
         const val MEDIA_RECENTS_ID = "recents"

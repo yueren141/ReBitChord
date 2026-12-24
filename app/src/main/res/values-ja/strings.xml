@@ -1602,4 +1602,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">オン · この曲の同期歌詞が見つかりません — 歌詞ソース設定で別のソースを試せます</string>
     <string name="bluetooth_lyrics_status_active">オン · Bluetooth 機器に歌詞を送信中です — 通知のタイトルも連動して変わります</string>
 
+    <string name="bluetooth_lyrics_offset_title">Bluetooth歌詞の先行量微調整</string>
+    <string name="bluetooth_lyrics_offset_subtitle">車載画面が歌う前に歌詞を表示する？値を下げてください。表示が遅れる？上げてください。0.5秒刻み。ステータス行の +X.Xs がそれに応じて変わります。</string>
+    <string name="bluetooth_lyrics_offset_default">デフォルト</string>
 </resources>

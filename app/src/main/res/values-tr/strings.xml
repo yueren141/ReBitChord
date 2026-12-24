@@ -1587,4 +1587,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">Açık · Bu parça için eşitlenmiş söz bulunamadı — Söz kaynaklarından başka kaynak deneyin</string>
     <string name="bluetooth_lyrics_status_active">Açık · Sözler Bluetooth cihazına gönderiliyor — bildirim başlığı da birlikte değişir</string>
 
+    <string name="bluetooth_lyrics_offset_title">Bluetooth şarkı sözü ön süresi ince ayarı</string>
+    <string name="bluetooth_lyrics_offset_subtitle">Araç ekranı söylenmeden önce bir satır mı gösteriyor? Değeri küçültün. Geç mi gösteriyor? Büyütün. 0,5 sn adımlar; durum satırındaki +X,Xs buna göre değişir.</string>
+    <string name="bluetooth_lyrics_offset_default">Varsayılan</string>
 </resources>

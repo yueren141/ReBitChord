@@ -1475,6 +1475,71 @@ fun SettingsScreen(
                     onClick = { AppSettings.setLockScreenLyricsEnabled(!lockScreenLyrics) },
                 )
             }
+            // [REBITCHORD-PATCH] 提前量用户校准：蓝牙传播 + 车机渲染那半段
+            // 手机端量不到，不同车机/耳机/ROM 的差异又不小，固定基线只能给
+            // 量级——车机歌词偏早就调小（收回提前量），偏晚就调大（再提前），
+            // 诊断行的 +X.Xs 总提前量会跟着变。步进 0.5s，范围 ±10s；自动
+            // 适配（后台节流的迟到补偿）照常叠加。
+            if (bluetoothLyrics) {
+                val btOffsetTitle = stringResource(R.string.bluetooth_lyrics_offset_title)
+                val btOffsetMs by AppSettings.bluetoothLyricsOffsetMs.collectAsStateWithLifecycle()
+                row(btOffsetTitle, "lyrics", "bluetooth", "bt", "offset", "lead", "calibrate", "提前量", "偏移") {
+                    SettingsRow(
+                        icon = SfIcons.Tune,
+                        title = btOffsetTitle,
+                        subtitle = stringResource(R.string.bluetooth_lyrics_offset_subtitle),
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "−",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (btOffsetMs > AppSettings.MIN_BT_LYRICS_OFFSET_MS) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                                    },
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable(enabled = btOffsetMs > AppSettings.MIN_BT_LYRICS_OFFSET_MS) {
+                                            AppSettings.setBluetoothLyricsOffsetMs(
+                                                btOffsetMs - AppSettings.BT_LYRICS_OFFSET_STEP_MS,
+                                            )
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                                )
+                                Text(
+                                    text = if (btOffsetMs == 0) {
+                                        stringResource(R.string.bluetooth_lyrics_offset_default)
+                                    } else {
+                                        "%+.1fs".format(btOffsetMs / 1000f)
+                                    },
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.width(72.dp),
+                                    textAlign = TextAlign.Center,
+                                )
+                                Text(
+                                    text = "＋",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (btOffsetMs < AppSettings.MAX_BT_LYRICS_OFFSET_MS) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                                    },
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable(enabled = btOffsetMs < AppSettings.MAX_BT_LYRICS_OFFSET_MS) {
+                                            AppSettings.setBluetoothLyricsOffsetMs(
+                                                btOffsetMs + AppSettings.BT_LYRICS_OFFSET_STEP_MS,
+                                            )
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                                )
+                            }
+                        },
+                    )
+                }
+            }
             // [REBITCHORD-PATCH] 蓝牙歌词实时诊断：开关开着时在下面补一行
             // 小字，告诉用户手机端卡在哪一步——这首歌没有同步歌词、已在
             // 推送但蓝牙未连、还是全部生效中。状态由 PlaybackService 的

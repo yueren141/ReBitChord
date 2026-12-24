@@ -1674,4 +1674,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">Вкл · Синхронизированный текст для этого трека не найден — попробуйте другие источники текста</string>
     <string name="bluetooth_lyrics_status_active">Вкл · Текст передаётся на Bluetooth-устройство — заголовок уведомления тоже меняется</string>
 
+    <string name="bluetooth_lyrics_offset_title">Тонкая настройка опережения текста по Bluetooth</string>
+    <string name="bluetooth_lyrics_offset_subtitle">Экран в машине показывает строку раньше, чем она поётся? Уменьшите значение. Показывает с опозданием? Увеличьте. Шаг 0,5 с; значение +X,Xs в строке состояния меняется вместе с ним.</string>
+    <string name="bluetooth_lyrics_offset_default">По умолчанию</string>
 </resources>

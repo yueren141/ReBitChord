@@ -1508,4 +1508,7 @@
     <string name="bluetooth_lyrics_status_active_no_bluetooth">On · Lyrics are being pushed — the Bluetooth title swap kicks in once a Bluetooth audio device connects</string>
     <string name="bluetooth_lyrics_status_no_lyrics">On · No synced lyrics found for this track — try other lyric sources in Lyrics sources</string>
     <string name="bluetooth_lyrics_status_active">On · Pushing lyric lines to the Bluetooth device — the phone notification title changes too</string>
+    <string name="bluetooth_lyrics_offset_title">Bluetooth lyrics lead fine-tune</string>
+    <string name="bluetooth_lyrics_offset_subtitle">Car showing a line before it\'s sung? Turn this down. Showing it late? Turn it up. Steps of 0.5 s; the +X.Xs on the status line follows.</string>
+    <string name="bluetooth_lyrics_offset_default">Default</string>
 </resources>

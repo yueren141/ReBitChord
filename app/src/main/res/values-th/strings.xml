@@ -1607,4 +1607,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">เปิด · ไม่พบเนื้อเพลงแบบซิงก์สำหรับเพลงนี้ — ลองเปลี่ยนแหล่งเนื้อเพลงในการตั้งค่า</string>
     <string name="bluetooth_lyrics_status_active">เปิด · กำลังส่งเนื้อเพลงไปยังอุปกรณ์บลูทูธ — ชื่อเพลงในการแจ้งเตือนจะเปลี่ยนตามด้วย</string>
 
+    <string name="bluetooth_lyrics_offset_title">ปรับละเอียดเวลาเนื้อเพลง Bluetooth ทำงานล้ำหน้า</string>
+    <string name="bluetooth_lyrics_offset_subtitle">หน้าจอในรถแสดงบทร้องก่อนที่จะร้องถึง? ลดค่านี้ลง แสดงช้ากว่าที่ร้อง? เพิ่มขึ้น ทีละ 0.5 วินาที ค่า +X.Xs ในบรรทัดสถานะจะเปลี่ยนตาม</string>
+    <string name="bluetooth_lyrics_offset_default">ค่าเริ่มต้น</string>
 </resources>

@@ -309,6 +309,17 @@ object AppSettings {
     val bluetoothLyricsEnabled = MutableStateFlow(false)
 
     /**
+     * [REBITCHORD-PATCH] 蓝牙歌词提前量的用户校准偏移（毫秒，±10s）。
+     *
+     * 提前量的固定基线只能按亮屏/黑屏分档给个量级，蓝牙传播 + 车机渲染那
+     * 半段手机端量不到，不同车机/耳机/ROM 差异又不小——诊断行里 d 长期
+     * 接近 0（手机端没拖后腿）而车机歌词仍偏早或偏晚时，就该用这个拧。
+     * 正值再提前（治偏晚），负值收回提前量（治偏早），步进 0.5s 由设置页
+     * 提供；自动适配（tick 迟到 EMA）照常工作，两者叠加。
+     */
+    val bluetoothLyricsOffsetMs = MutableStateFlow(0)
+
+    /**
      * [REBITCHORD-PATCH] 本机锁屏歌词开关。系统锁屏媒体卡片由 SystemUI 渲染、
      * 第三方无法自定义动画，但卡片会原样画会话元数据的 title/artist——锁屏
      * 期间把当前歌词行写进 title、真歌名挪到 artist 位（与蓝牙歌词同一套
@@ -1086,6 +1097,7 @@ object AppSettings {
         // [REBITCHORD-PATCH] 悬浮歌词开关与位置
         floatingLyricsEnabled.value = prefs.getBoolean(KEY_FLOATING_LYRICS, false)
         bluetoothLyricsEnabled.value = prefs.getBoolean(KEY_BLUETOOTH_LYRICS, false)
+        bluetoothLyricsOffsetMs.value = prefs.getInt(KEY_BLUETOOTH_LYRICS_OFFSET_MS, 0)
         lockScreenLyricsEnabled.value = prefs.getBoolean(KEY_LOCK_SCREEN_LYRICS, false)
         floatingLyricsOffsetX.value = prefs.getInt(KEY_FLOATING_LYRICS_X, 0)
         floatingLyricsOffsetY.value = prefs.getInt(KEY_FLOATING_LYRICS_Y, 200)
@@ -1438,6 +1450,19 @@ object AppSettings {
     fun setBluetoothLyricsEnabled(value: Boolean) {
         bluetoothLyricsEnabled.value = value
         prefs.edit().putBoolean(KEY_BLUETOOTH_LYRICS, value).apply()
+    }
+
+    /**
+     * [REBITCHORD-PATCH] 蓝牙歌词提前量的用户校准偏移。钳在
+     * [MIN_BT_LYRICS_OFFSET_MS]..[MAX_BT_LYRICS_OFFSET_MS]——再大的偏移说明
+     * 该报问题而不是继续拧；同值短路避免无谓的落盘。
+     */
+    fun setBluetoothLyricsOffsetMs(value: Int) {
+        val normalized = value
+            .coerceIn(MIN_BT_LYRICS_OFFSET_MS, MAX_BT_LYRICS_OFFSET_MS)
+        if (bluetoothLyricsOffsetMs.value == normalized) return
+        bluetoothLyricsOffsetMs.value = normalized
+        prefs.edit().putInt(KEY_BLUETOOTH_LYRICS_OFFSET_MS, normalized).apply()
     }
 
     /** [REBITCHORD-PATCH] 本机锁屏歌词开关。 */
@@ -2454,6 +2479,12 @@ object AppSettings {
     const val MIN_LYRICS_OFFSET_MS = -5_000
     const val MAX_LYRICS_OFFSET_MS = 5_000
 
+    // [REBITCHORD-PATCH] 蓝牙歌词提前量的用户校准范围与设置页步进。±10s：
+    // 正常设备差在几秒量级，再大的偏移说明该报问题而不是继续拧。
+    const val MIN_BT_LYRICS_OFFSET_MS = -10_000
+    const val MAX_BT_LYRICS_OFFSET_MS = 10_000
+    const val BT_LYRICS_OFFSET_STEP_MS = 500
+
     const val DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS = 5
     const val MIN_UPGRADE_LENGTH_SLACK_SECONDS = 0
     const val MAX_UPGRADE_LENGTH_SLACK_SECONDS = 10
@@ -2483,6 +2514,7 @@ object AppSettings {
     private const val KEY_FLOATING_LYRICS_Y = "floating_lyrics_offset_y"
     // [REBITCHORD-PATCH] 蓝牙歌词
     private const val KEY_BLUETOOTH_LYRICS = "bluetooth_lyrics_enabled"
+    private const val KEY_BLUETOOTH_LYRICS_OFFSET_MS = "bluetooth_lyrics_offset_ms"
     // [REBITCHORD-PATCH] 本机锁屏歌词
     private const val KEY_LOCK_SCREEN_LYRICS = "lock_screen_lyrics_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"

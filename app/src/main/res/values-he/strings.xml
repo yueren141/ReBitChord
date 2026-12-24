@@ -1640,4 +1640,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">פועל · לא נמצאו מילים מסונכרנות לשיר זה — נסו מקורות מילים אחרים</string>
     <string name="bluetooth_lyrics_status_active">פועל · שולח מילים למכשיר ה-Bluetooth — גם כותרת ההתראה מתעדכנת</string>
 
+    <string name="bluetooth_lyrics_offset_title">כיוון עדין של הקדמת מילים ב-Bluetooth</string>
+    <string name="bluetooth_lyrics_offset_subtitle">המסך ברכב מציג שורה לפני שהיא מושרת? הקטינו את הערך. מציג מאוחר? הגדילו. צעדים של 0.5 שניות; ‎+X.Xs בשורת המצב משתנה בהתאם.</string>
+    <string name="bluetooth_lyrics_offset_default">ברירת מחדל</string>
 </resources>

@@ -1630,4 +1630,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">चालू · इस गाने के लिए सिंक्रनाइज़्ड लिरिक्स नहीं मिले — अन्य लिरिक्स स्रोत आज़माएँ</string>
     <string name="bluetooth_lyrics_status_active">चालू · ब्लूटूथ डिवाइस पर लिरिक्स भेजे जा रहे हैं — नोटिफिकेशन का शीर्षक भी बदलता है</string>
 
+    <string name="bluetooth_lyrics_offset_title">ब्लूटूथ गीत अग्रिम सूक्ष्म-समायोजन</string>
+    <string name="bluetooth_lyrics_offset_subtitle">कार की स्क्रीन गाए जाने से पहले पंक्ति दिखा रही है? इसे घटाएँ। देर से दिखा रही है? बढ़ाएँ। 0.5 सेकंड के कदम; स्थिति पंक्ति का +X.Xs इसके साथ बदलता है।</string>
+    <string name="bluetooth_lyrics_offset_default">डिफ़ॉल्ट</string>
 </resources>

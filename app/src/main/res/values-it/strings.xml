@@ -1574,4 +1574,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">Attivo · Nessun testo sincronizzato trovato per questo brano — prova altre fonti testi</string>
     <string name="bluetooth_lyrics_status_active">Attivo · Invio del testo al dispositivo Bluetooth — cambia anche il titolo della notifica</string>
 
+    <string name="bluetooth_lyrics_offset_title">Messa a punto dell\'anticipo del testo Bluetooth</string>
+    <string name="bluetooth_lyrics_offset_subtitle">Il display dell\'auto mostra una riga prima che venga cantata? Riduci il valore. La mostra in ritardo? Aumentalo. Passi di 0,5 s; il +X,Xs nella riga di stato segue.</string>
+    <string name="bluetooth_lyrics_offset_default">Predefinito</string>
 </resources>

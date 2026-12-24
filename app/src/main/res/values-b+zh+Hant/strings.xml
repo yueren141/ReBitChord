@@ -1601,4 +1601,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">已開啟 · 沒有找到這首歌的同步歌詞，可在「歌詞來源」裡換來源重試</string>
     <string name="bluetooth_lyrics_status_active">已開啟 · 正在把歌詞行推送到藍牙裝置，手機通知欄標題也會同步變化</string>
 
+    <string name="bluetooth_lyrics_offset_title">藍牙歌詞提前量微調</string>
+    <string name="bluetooth_lyrics_offset_subtitle">車機歌詞還沒唱就顯示？往小調。唱過了才顯示？往大調。每步 0.5 秒，狀態列的總提前量隨之變化。</string>
+    <string name="bluetooth_lyrics_offset_default">預設</string>
 </resources>

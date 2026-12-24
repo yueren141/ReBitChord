@@ -95,8 +95,18 @@ object LrcLib {
      * kept, but only where the silence is long enough to be worth showing —
      * otherwise the line would blink out between two sung phrases. A stamp
      * with nothing after it closes the final line, so it always survives.
+     *
+     * [REBITCHORD-PATCH] `[offset:±ms]` is the file-wide shift most LRC
+     * writers emit for "every stamp here is uniformly early/late". The spec
+     * reads a positive offset as shifting time up — the words appear sooner —
+     * so it comes *off* each stamp. Without honouring it, a side-loaded file
+     * that needed the shift when it was written drifts by that whole amount
+     * everywhere the lines land, in-app and on the Bluetooth title alike —
+     * which reads as a timing bug it never was. Only the first tag wins when
+     * a file repeats it; a tag with no number after it is ignored.
      */
     fun parseLrc(lrc: String): List<LyricLine> {
+        val globalShiftMs = OFFSET_TAG.find(lrc)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
         val all = lrc.lineSequence().flatMap { line ->
             // `[00:12.00][00:45.00]Chorus` is one line sung at each stamp: the
             // compressed form many LRC files use for a repeated chorus.
@@ -119,7 +129,8 @@ object LrcLib {
                     else -> 0L
                 }
                 LyricLine(
-                    timeMs = minutes.toLong() * 60_000 + seconds.toLong() * 1_000 + fractionMs,
+                    timeMs = minutes.toLong() * 60_000 + seconds.toLong() * 1_000 +
+                        fractionMs - globalShiftMs,
                     // Stripped rather than rebuilt from the runs below: the spacing
                     // and punctuation between two words belong to the line, and
                     // re-joining the words with single spaces would quietly rewrite
@@ -218,6 +229,8 @@ object LrcLib {
     }
 
     private val STAMP = Regex("""\[(\d{1,2}):(\d{2})[.:](\d{2,3})]""")
+    // [REBITCHORD-PATCH] File-wide stamp shift, e.g. `[offset:+500]` or `[offset: -300]`.
+    private val OFFSET_TAG = Regex("""\[offset:\s*([+-]?\d+)\s*]""", RegexOption.IGNORE_CASE)
     private val WORD_STAMP = Regex("""<(\d{1,3}):(\d{2})[.:](\d{2,3})>""")
     private val NOISE = Regex(
         """\((?:from|feat\.?|official|lyrical|video|audio|remix)[^)]*\)|\[[^]]*]|""" +

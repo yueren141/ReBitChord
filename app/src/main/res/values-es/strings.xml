@@ -1607,4 +1607,7 @@
     <string name="bluetooth_lyrics_status_no_lyrics">Activado · No se encontró letra sincronizada para esta canción — prueba otras fuentes de letras</string>
     <string name="bluetooth_lyrics_status_active">Activado · Enviando la letra al dispositivo Bluetooth — el título de la notificación cambia también</string>
 
+    <string name="bluetooth_lyrics_offset_title">Ajuste fino del adelanto de la letra Bluetooth</string>
+    <string name="bluetooth_lyrics_offset_subtitle">¿La pantalla del coche muestra la letra antes de cantarla? Baja el valor. ¿La muestra tarde? Súbelo. Pasos de 0,5 s; el +X,Xs de la línea de estado cambia con ello.</string>
+    <string name="bluetooth_lyrics_offset_default">Predeterminado</string>
 </resources>
