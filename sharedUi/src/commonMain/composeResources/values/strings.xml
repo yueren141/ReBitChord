@@ -291,4 +291,7 @@
     <string name="queue_download">Download</string>
     <string name="queue_selection_remove">Remove</string>
     <string name="queue_add_all_to_playlist">Add all to playlist</string>
+    <string name="lyrics_match_exact">Exact match</string>
+    <string name="lyrics_match_fuzzy">Fuzzy match</string>
+    <string name="lyrics_by_match">Lyrics by %1$s · %2$s</string>
 </resources>

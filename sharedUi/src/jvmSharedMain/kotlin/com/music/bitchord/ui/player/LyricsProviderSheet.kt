@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.sharedui.resources.*
+import com.music.bitchord.data.lyrics.LyricsMatchKind
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.ui.LyricsProviderState
 import com.music.bitchord.ui.haptics.Haptic
@@ -56,6 +58,7 @@ internal fun LyricsProviderSheet(
     hazeState: HazeState,
     currentSource: LyricsSource?,
     states: Map<LyricsSource, LyricsProviderState>,
+    matches: Map<LyricsSource, LyricsMatchKind> = emptyMap(),
     onSelect: (LyricsSource) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -81,6 +84,7 @@ internal fun LyricsProviderSheet(
                 LyricsProviderRow(
                     source = source,
                     state = states[source] ?: LyricsProviderState.NOT_FETCHED,
+                    match = matches[source],
                     current = source == currentSource,
                     onClick = {
                         val wasFound = states[source] == LyricsProviderState.FOUND
@@ -98,6 +102,7 @@ internal fun LyricsProviderSheet(
 private fun LyricsProviderRow(
     source: LyricsSource,
     state: LyricsProviderState,
+    match: LyricsMatchKind?,
     current: Boolean,
     onClick: () -> Unit,
 ) {
@@ -164,15 +169,44 @@ private fun LyricsProviderRow(
         }
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                text = source.label,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
-                ),
-                color = Color.White.copy(alpha = if (current) 1f else 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = source.label,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
+                    ),
+                    color = Color.White.copy(alpha = if (current) 1f else 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (current || state == LyricsProviderState.FOUND) {
+                    val matchLabel = when (match) {
+                        LyricsMatchKind.EXACT -> stringResource(Res.string.lyrics_match_exact)
+                        LyricsMatchKind.FUZZY -> stringResource(Res.string.lyrics_match_fuzzy)
+                        null -> null
+                    }
+                    if (matchLabel != null) {
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(
+                                    Color.White.copy(
+                                        alpha = if (match == LyricsMatchKind.EXACT) 0.18f else 0.10f,
+                                    ),
+                                )
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = matchLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.85f),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
             Text(
                 text = status,
                 style = MaterialTheme.typography.labelMedium,

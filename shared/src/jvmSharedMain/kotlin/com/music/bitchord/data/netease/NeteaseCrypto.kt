@@ -1,4 +1,4 @@
-package com.music.bitchord.data.sources.netease
+package com.music.bitchord.data.netease
 
 import java.security.MessageDigest
 import javax.crypto.Cipher

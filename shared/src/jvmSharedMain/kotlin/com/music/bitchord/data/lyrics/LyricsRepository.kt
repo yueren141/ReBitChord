@@ -97,10 +97,25 @@ internal fun lyricsTitlesMatch(requested: String, answered: String?): Boolean {
  * is a source this app does not contact — not even for something it would only
  * use to help the sources they left on.
  */
+/**
+ * How confidently the lyrics were tied to the playing recording.
+ *
+ * [EXACT] means the lookup used an identity for this exact recording — an ISRC,
+ * a YouTube video id, or a catalogued song id carried by the track itself.
+ * [FUZZY] means the words were found by searching title/artist and picking the
+ * closest candidate; a cover or a live cut can win that search, so the player
+ * tells the listener which one it got.
+ */
+enum class LyricsMatchKind { EXACT, FUZZY }
+
 object LyricsRepository {
 
-    /** Lyrics, and which source they turned out to come from. */
-    data class Result(val source: LyricsSource, val lines: List<LyricLine>)
+    /** Lyrics, which source they turned out to come from, and how they were matched. */
+    data class Result(
+        val source: LyricsSource,
+        val lines: List<LyricLine>,
+        val match: LyricsMatchKind = LyricsMatchKind.FUZZY,
+    )
 
     /**
      * [sources] is the user's pick from Settings; anything not in it is not
@@ -241,30 +256,46 @@ object LyricsRepository {
         hit: BiniLyrics.Hit?,
         /** Fetches a document once per lookup, however many sources want it. */
         get: suspend (String) -> String?,
-    ): List<LyricLine>? {
+    ): Fetched? {
         val found = when (source) {
-            LyricsSource.LRC_RED -> LrcRed.lyrics(title, artist, durationMs, isrc, get)
-            LyricsSource.BETTER_LYRICS -> BetterLyrics.lyrics(title, artist, durationMs, album)
-            LyricsSource.BETTER_LYRICS_PORTATO -> BetterLyrics.portato(title, artist, durationMs, album)
-            LyricsSource.LYRICS_PLUS -> LyricsPlus.lyrics(title, artist, durationMs, album, isrc)
+            LyricsSource.LRC_RED -> LrcRed.lyrics(title, artist, durationMs, isrc, get).byIsrc(isrc)
+            LyricsSource.BETTER_LYRICS -> BetterLyrics.lyrics(title, artist, durationMs, album).fuzzy()
+            LyricsSource.BETTER_LYRICS_PORTATO ->
+                BetterLyrics.portato(title, artist, durationMs, album).fuzzy()
+            LyricsSource.LYRICS_PLUS ->
+                LyricsPlus.lyrics(title, artist, durationMs, album, isrc).byIsrc(isrc)
             LyricsSource.BINI_LYRICS ->
                 (hit?.let { BiniLyrics.lyricsFor(it, get) }
                     ?: BiniLyrics.lyrics(title, artist, durationMs, album, isrc, get))
                     ?.also { remember(videoId, it.isrc) }
-                    ?.lines
-            LyricsSource.UNISON -> Unison.lyrics(title, artist, durationMs, album)
-            LyricsSource.SIMP_MUSIC -> SimpMusicLyrics.lyrics(videoId, durationMs)
-            LyricsSource.YOUTUBE_TRANSCRIPT -> YouTubeTranscriptLyrics.lyrics(videoId)
-            LyricsSource.YOUTUBE_MUSIC -> YouTubeMusicLyrics.lyrics(videoId)
-            LyricsSource.LRCLIB -> LrcLib.lyrics(title, artist, durationMs)
+                    ?.lines.byIsrc(isrc)
+            LyricsSource.UNISON -> Unison.lyrics(title, artist, durationMs, album).fuzzy()
+            // Keyed on the exact video id rather than a name search.
+            LyricsSource.SIMP_MUSIC -> SimpMusicLyrics.lyrics(videoId, durationMs).byVideoId(videoId)
+            LyricsSource.YOUTUBE_TRANSCRIPT -> YouTubeTranscriptLyrics.lyrics(videoId).byVideoId(videoId)
+            LyricsSource.YOUTUBE_MUSIC -> YouTubeMusicLyrics.lyrics(videoId).byVideoId(videoId)
+            LyricsSource.LRCLIB -> LrcLib.lyrics(title, artist, durationMs).fuzzy()
             LyricsSource.NETEASE_CLOUD -> NetEase.lyrics(title, artist, durationMs, videoId)
-            LyricsSource.KUGOU -> KuGou.lyrics(title, artist, durationMs, album)
-            LyricsSource.MEGALOBIZ -> Megalobiz.lyrics(title, artist)
-            LyricsSource.GENIUS -> Genius.lyrics(title, artist)
+                ?.let { Fetched(it.lines, if (it.exact) LyricsMatchKind.EXACT else LyricsMatchKind.FUZZY) }
+            LyricsSource.KUGOU -> KuGou.lyrics(title, artist, durationMs, album).fuzzy()
+            LyricsSource.MEGALOBIZ -> Megalobiz.lyrics(title, artist).fuzzy()
+            LyricsSource.GENIUS -> Genius.lyrics(title, artist).fuzzy()
         }
         // An instrumental's "pure music, please enjoy" is no lyrics, whoever relays it.
-        return found?.takeUnless(KuGou::isInstrumentalNotice)
+        return found?.takeUnless { KuGou.isInstrumentalNotice(it.lines) }
     }
+
+    private fun List<LyricLine>?.fuzzy(): Fetched? =
+        this?.let { Fetched(it, LyricsMatchKind.FUZZY) }
+
+    private fun List<LyricLine>?.byIsrc(isrc: String?): Fetched? =
+        this?.let { Fetched(it, if (isrc.isNullOrBlank()) LyricsMatchKind.FUZZY else LyricsMatchKind.EXACT) }
+
+    private fun List<LyricLine>?.byVideoId(videoId: String): Fetched? =
+        this?.let { Fetched(it, if (videoId.startsWith("src:")) LyricsMatchKind.FUZZY else LyricsMatchKind.EXACT) }
+
+    /** One provider's answer, with how it was tied to the playing recording. */
+    private class Fetched(val lines: List<LyricLine>, val match: LyricsMatchKind)
 
     /**
      * Whichever source won, its lines get the same last pass: the answering
@@ -273,8 +304,8 @@ object LyricsRepository {
      * [TtmlLyrics] knows it structurally — [withBackgroundVocals] leaves that
      * one's own split alone.
      */
-    private fun result(source: LyricsSource, lines: List<LyricLine>) =
-        Result(source, lines.withBackgroundVocals())
+    private fun result(source: LyricsSource, found: Fetched) =
+        Result(source, found.lines.withBackgroundVocals(), found.match)
 
     /**
      * Longest the lookup will wait to find out which recording this is.

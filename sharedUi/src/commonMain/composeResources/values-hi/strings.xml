@@ -209,4 +209,7 @@
     <string name="queue_add_all_to_playlist">सभी को प्लेलिस्ट में जोड़ें</string>
     <string name="mixes_yours">आपके मिक्स</string>
     <string name="mixes_none">अभी कोई मिक्स नहीं है। सुनते रहें, YouTube Music आपके लिए मिक्स बनाएगा।</string>
+    <string name="lyrics_match_exact">सटीक मिलान</string>
+    <string name="lyrics_match_fuzzy">अनुमानित मिलान</string>
+    <string name="lyrics_by_match">बोल स्रोत: %1$s · %2$s</string>
 </resources>

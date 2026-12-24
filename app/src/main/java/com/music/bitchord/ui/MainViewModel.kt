@@ -37,6 +37,7 @@ import com.music.bitchord.data.spotify.SpotifyLibrary
 import com.music.bitchord.data.spotify.SpotifyTrack
 import com.music.bitchord.data.lyrics.EmbeddedLyrics
 import com.music.bitchord.data.lyrics.LyricLine
+import com.music.bitchord.data.lyrics.LyricsMatchKind
 import com.music.bitchord.data.lyrics.LyricsRepository
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.settings.AppSettings
@@ -355,6 +356,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val lyricsProviderStates: StateFlow<Map<LyricsSource, LyricsProviderState>> =
         _lyricsProviderStates.asStateFlow()
 
+    private val _lyricsProviderMatches = MutableStateFlow<Map<LyricsSource, LyricsMatchKind>>(emptyMap())
+    val lyricsProviderMatches: StateFlow<Map<LyricsSource, LyricsMatchKind>> =
+        _lyricsProviderMatches.asStateFlow()
+
+    /** How the currently displayed lyrics were tied to the playing recording. */
+    private val _lyricsMatch = MutableStateFlow<LyricsMatchKind?>(null)
+    val lyricsMatch: StateFlow<LyricsMatchKind?> = _lyricsMatch.asStateFlow()
+
     /** Completed hits are retained for the playing track so choosing one is instant. */
     private val lyricsProviderResults = ConcurrentHashMap<LyricsSource, LyricsRepository.Result>()
 
@@ -423,8 +432,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lyricsProviderResults.clear()
         _lyricsProviderStates.value =
             LyricsSource.entries.associateWith { LyricsProviderState.NOT_FETCHED }
+        _lyricsProviderMatches.value = emptyMap()
         _lyrics.value = null
         _lyricsSource.value = null
+        _lyricsMatch.value = null
         lyricsJob?.cancel()
         if (sources.isEmpty()) {
             // Switched off, or every source unticked. Nothing to look up, and
@@ -451,6 +462,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     // No source to name: what the file records is the lyrics,
                     // not which of the eight services they came from months ago.
                     _lyricsSource.value = null
+                    _lyricsMatch.value = null
                     _lyricsChecked.value = true
                     if (EmbeddedLyrics.isSynced(embedded)) return@launch
                     embeddedPlain = embedded
@@ -478,9 +490,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (selected == null && embeddedPlain != null) {
                 _lyrics.value = embeddedPlain
                 _lyricsSource.value = null
+                _lyricsMatch.value = null
             } else {
                 _lyrics.value = selected?.lines
                 _lyricsSource.value = selected?.source
+                _lyricsMatch.value = selected?.match
             }
             _lyricsChecked.value = true
         }
@@ -550,6 +564,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         lyricsProviderResults[source] = result
+        _lyricsProviderMatches.update { it + (source to result.match) }
         _lyricsProviderStates.update { it + (source to LyricsProviderState.FOUND) }
         if (selectedLyricsSource == source) showLyricsResult(result)
     }
@@ -574,6 +589,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun showLyricsResult(result: LyricsRepository.Result) {
         _lyrics.value = result.lines
         _lyricsSource.value = result.source
+        _lyricsMatch.value = result.match
         _lyricsChecked.value = true
     }
 

@@ -209,4 +209,7 @@
     <string name="queue_add_all_to_playlist">Tambahkan semua ke playlist</string>
     <string name="mixes_yours">Mix Anda</string>
     <string name="mixes_none">Belum ada mix. Terus dengarkan dan YouTube Music akan membuatkannya untuk Anda.</string>
+    <string name="lyrics_match_exact">Cocokan tepat</string>
+    <string name="lyrics_match_fuzzy">Cocokan perkiraan</string>
+    <string name="lyrics_by_match">Lirik dari %1$s · %2$s</string>
 </resources>

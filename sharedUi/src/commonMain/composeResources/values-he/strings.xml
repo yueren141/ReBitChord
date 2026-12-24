@@ -209,4 +209,7 @@
     <string name="add_to_queue">הוסף לתור</string>
     <string name="mixes_yours">המיקסים שלך</string>
     <string name="mixes_none">עדיין אין מיקסים. המשיכו להאזין ו-YouTube Music ייצור עבורכם מיקסים.</string>
+    <string name="lyrics_match_exact">התאמה מדויקת</string>
+    <string name="lyrics_match_fuzzy">התאמה מקורבת</string>
+    <string name="lyrics_by_match">מילים מאת %1$s · %2$s</string>
 </resources>

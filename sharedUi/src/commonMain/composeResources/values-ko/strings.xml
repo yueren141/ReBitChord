@@ -289,4 +289,7 @@
     <string name="queue_download">다운로드</string>
     <string name="queue_selection_remove">제거</string>
     <string name="queue_add_all_to_playlist">모두 재생목록에 추가</string>
+    <string name="lyrics_match_exact">정확히 일치</string>
+    <string name="lyrics_match_fuzzy">유사 일치</string>
+    <string name="lyrics_by_match">가사 제공: %1$s · %2$s</string>
 </resources>

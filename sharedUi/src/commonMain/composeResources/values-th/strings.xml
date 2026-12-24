@@ -209,4 +209,7 @@
     <string name="queue_add_all_to_playlist">เพิ่มทั้งหมดลงเพลย์ลิสต์</string>
     <string name="mixes_yours">มิกซ์ของคุณ</string>
     <string name="mixes_none">ยังไม่มีมิกซ์ ฟังต่อไปแล้ว YouTube Music จะสร้างมิกซ์ให้คุณ</string>
+    <string name="lyrics_match_exact">ตรงกันอย่างแน่นอน</string>
+    <string name="lyrics_match_fuzzy">ตรงกันโดยประมาณ</string>
+    <string name="lyrics_by_match">เนื้อเพลงจาก %1$s · %2$s</string>
 </resources>

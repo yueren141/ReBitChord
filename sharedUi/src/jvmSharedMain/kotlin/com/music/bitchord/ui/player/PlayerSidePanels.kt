@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.lyrics.LyricLine
+import com.music.bitchord.data.lyrics.LyricsMatchKind
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.playback.PlaybackPosition
@@ -41,7 +42,9 @@ fun LyricsSidePanel(
     position: PlaybackPosition,
     lyrics: List<LyricLine>?,
     lyricsSource: LyricsSource?,
+    lyricsMatch: LyricsMatchKind?,
     lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
+    lyricsProviderMatches: Map<LyricsSource, LyricsMatchKind>,
     onSelectLyricsProvider: (LyricsSource) -> Unit,
     lyricsUnavailable: Boolean,
     onSeek: (Long) -> Unit,
@@ -61,6 +64,7 @@ fun LyricsSidePanel(
         trackId = song.videoId,
         lyrics = lyrics,
         lyricsSource = lyricsSource,
+        lyricsMatch = lyricsMatch,
         lyricsUnavailable = lyricsUnavailable,
         loadingText = lyricsLoadingText,
         haptics = haptics,
@@ -128,6 +132,7 @@ fun LyricsSidePanel(
                 hazeState = haze,
                 currentSource = lyricsSource,
                 states = lyricsProviderStates,
+                matches = lyricsProviderMatches,
                 onSelect = onSelectLyricsProvider,
                 onDismiss = { showLyricsProviders = false },
             )

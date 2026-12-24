@@ -209,4 +209,7 @@
     <string name="queue_add_all_to_playlist">全部添加到播放列表</string>
     <string name="mixes_yours">你的混音</string>
     <string name="mixes_none">暂无混音。继续收听，YouTube Music 会为你生成混音。</string>
+    <string name="lyrics_match_exact">精确匹配</string>
+    <string name="lyrics_match_fuzzy">模糊匹配</string>
+    <string name="lyrics_by_match">歌词来自 %1$s · %2$s</string>
 </resources>

@@ -165,6 +165,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.canvas.CanvasSource
 import com.music.bitchord.data.lyrics.LyricLine
+import com.music.bitchord.data.lyrics.LyricsMatchKind
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.data.settings.PlayerTheme
@@ -949,7 +950,9 @@ fun NowPlayingScreen(
     onListenTogether: () -> Unit,
     lyrics: List<LyricLine>?,
     lyricsSource: LyricsSource?,
+    lyricsMatch: LyricsMatchKind?,
     lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
+    lyricsProviderMatches: Map<LyricsSource, LyricsMatchKind>,
     onSelectLyricsProvider: (LyricsSource) -> Unit,
     lyricsUnavailable: Boolean,
     lyricsOffsetOpen: Boolean,
@@ -1276,6 +1279,7 @@ fun NowPlayingScreen(
         trackId = song.videoId,
         lyrics = lyrics,
         lyricsSource = lyricsSource,
+        lyricsMatch = lyricsMatch,
         lyricsUnavailable = lyricsUnavailable,
         loadingText = lyricsLoadingText,
         haptics = haptics,
@@ -1949,6 +1953,7 @@ fun NowPlayingScreen(
                 hazeState = playerHaze,
                 currentSource = lyricsSource,
                 states = lyricsProviderStates,
+                matches = lyricsProviderMatches,
                 onSelect = onSelectLyricsProvider,
                 onDismiss = { showLyricsProviders = false },
             )

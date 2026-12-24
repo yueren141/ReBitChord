@@ -209,4 +209,7 @@
     <string name="queue_add_all_to_playlist">Добавить все в плейлист</string>
     <string name="mixes_yours">Ваши миксы</string>
     <string name="mixes_none">Миксов пока нет. Продолжайте слушать, и YouTube Music создаст их для вас.</string>
+    <string name="lyrics_match_exact">Точное совпадение</string>
+    <string name="lyrics_match_fuzzy">Приблизительное совпадение</string>
+    <string name="lyrics_by_match">Текст от %1$s · %2$s</string>
 </resources>

@@ -209,4 +209,7 @@
     <string name="queue_add_all_to_playlist">Aggiungi tutto alla playlist</string>
     <string name="mixes_yours">I tuoi mix</string>
     <string name="mixes_none">Ancora nessun mix. Continua ad ascoltare e YouTube Music ne creerà alcuni per te.</string>
+    <string name="lyrics_match_exact">Corrispondenza esatta</string>
+    <string name="lyrics_match_fuzzy">Corrispondenza approssimativa</string>
+    <string name="lyrics_by_match">Testo di %1$s · %2$s</string>
 </resources>

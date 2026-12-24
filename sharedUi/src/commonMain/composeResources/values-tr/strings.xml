@@ -209,4 +209,7 @@
     <string name="queue_add_all_to_playlist">Tümünü çalma listesine ekle</string>
     <string name="mixes_yours">Mikslerin</string>
     <string name="mixes_none">Henüz miks yok. Dinlemeye devam et, YouTube Music senin için miksler oluşturacak.</string>
+    <string name="lyrics_match_exact">Tam eşleşme</string>
+    <string name="lyrics_match_fuzzy">Yaklaşık eşleşme</string>
+    <string name="lyrics_by_match">Söz kaynağı: %1$s · %2$s</string>
 </resources>

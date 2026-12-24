@@ -134,6 +134,7 @@ import com.music.bitchord.data.lyrics.isGeniusSectionHeader
 import com.music.bitchord.data.lyrics.GrowingWord
 import com.music.bitchord.data.lyrics.LyricAlignment
 import com.music.bitchord.data.lyrics.LyricLine
+import com.music.bitchord.data.lyrics.LyricsMatchKind
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.lyrics.translationLanguageName
 import com.music.bitchord.ui.haptics.Haptic
@@ -3113,6 +3114,7 @@ internal fun rememberLyricsTranslation(
     trackId: String,
     lyrics: List<LyricLine>?,
     lyricsSource: LyricsSource?,
+    lyricsMatch: LyricsMatchKind?,
     lyricsUnavailable: Boolean,
     /** What the status line says while the lyrics are still being looked up. */
     loadingText: String,
@@ -3308,7 +3310,18 @@ internal fun rememberLyricsTranslation(
             stringResource(Res.string.lyrics_already_in_language, translationLanguageName)
         romanizationState is LyricsTranslationUiState.SameLanguage ->
             stringResource(Res.string.lyrics_already_romanized)
-        lyricsSource != null -> stringResource(Res.string.lyrics_by, lyricsSource.label)
+        lyricsSource != null -> {
+            val match = when (lyricsMatch) {
+                LyricsMatchKind.EXACT -> stringResource(Res.string.lyrics_match_exact)
+                LyricsMatchKind.FUZZY -> stringResource(Res.string.lyrics_match_fuzzy)
+                null -> null
+            }
+            if (match != null) {
+                stringResource(Res.string.lyrics_by_match, lyricsSource.label, match)
+            } else {
+                stringResource(Res.string.lyrics_by, lyricsSource.label)
+            }
+        }
         lyricsUnavailable -> stringResource(Res.string.no_lyrics_found)
         lyrics.isNullOrEmpty() -> loadingText
         else -> stringResource(Res.string.lyrics_saved_with_download)

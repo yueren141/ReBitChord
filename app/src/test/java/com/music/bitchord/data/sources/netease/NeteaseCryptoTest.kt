@@ -1,4 +1,5 @@
 package com.music.bitchord.data.sources.netease
+import com.music.bitchord.data.netease.NeteaseCrypto
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
