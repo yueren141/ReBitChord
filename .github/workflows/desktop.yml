@@ -1,15 +1,14 @@
 name: Desktop
 
-# BitChord for Windows and Linux (web/desktop): the web player in Electron,
-# with the extension's work built in. Each OS builds on its own runner, since
-# installers are best made on the system they're for. No macOS leg — this fork
-# ships Windows and Linux only.
+# BitChord for Windows (web/desktop): the web player in Electron, with the
+# extension's work built in. No macOS leg, and no Linux leg either — this
+# fork ships Windows only.
 #
-# - Pushes to main and pull requests that touch web/: build both and
-#   keep the installers as workflow artifacts (Actions → the run → Artifacts).
+# - Pushes to main and pull requests that touch web/: build it and keep the
+#   installer as a workflow artifact (Actions → the run → Artifacts).
 # - Run workflow (workflow_dispatch): the same, on any branch.
 # - A published GitHub release: the same, versioned from its tag (v1.10 →
-#   1.10.0), and the installers are attached to that release.
+#   1.10.0), and the installer is attached to that release.
 on:
   push:
     branches: [main]
@@ -41,9 +40,6 @@ jobs:
           - name: Windows
             os: windows-latest
             target: --win
-          - name: Linux
-            os: ubuntu-latest
-            target: --linux
     runs-on: ${{ matrix.os }}
     permissions:
       # Attaching the installers to a release.
@@ -112,9 +108,6 @@ jobs:
           name: ReBitChord-${{ matrix.name }}
           path: |
             web/desktop/release/*.exe
-
-            web/desktop/release/*.AppImage
-            web/desktop/release/*.deb
           if-no-files-found: error
 
       # Attached under this fork's own name: electron-builder names the files
@@ -129,7 +122,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           shopt -s nullglob
-          for f in *.exe *.AppImage *.deb; do
+          for f in *.exe; do
             cp "$f" "ReBitChord-${f#BitChord-}"
           done
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber ReBitChord-*
