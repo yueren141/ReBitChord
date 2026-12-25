@@ -170,6 +170,26 @@ enum class SourceKind(
         rank = 2,
     ),
 
+    /**
+     * [REBITCHORD-PATCH] QQ 音乐聚合源——内置的第二方中文目录。
+     *
+     * 与 [NETEASE] 同级：匿名可搜索、可放免费曲目（128k AAC 整曲流）；VIP 曲
+     * 拿不到地址，按未命中让行。登录（会员权益）尚未接入。详见
+     * [QqMusicSource][com.music.bitchord.data.sources.qqmusic.QqMusicSource]。
+     *
+     * [canServeLossless] 同为 false：匿名档只有 128k 一档，不能让 HIGH 天花板的
+     * 连接把整个 QQ 目录跳过。
+     */
+    QQ_MUSIC(
+        label = "QQ Music",
+        detail = "QQ 音乐聚合源。匿名可搜索并播放免费曲目（128k AAC）；VIP 曲目暂不可播。",
+        labels = listOf("Free", "128k AAC"),
+        needsServer = false,
+        canServeLossless = false,
+        worthPrefetching = true,
+        rank = 2,
+    ),
+
     JIOSAAVN(
         label = "JioSaavn",
         detail = "Optional JioSaavn streams up to 320kbps AAC/MP4. Catalogue matching can select the wrong song.",

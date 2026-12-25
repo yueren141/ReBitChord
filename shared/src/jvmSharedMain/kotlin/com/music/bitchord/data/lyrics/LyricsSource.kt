@@ -97,6 +97,11 @@ enum class LyricsSource(
         detail = "Whole lines from the catalogue module tracks play from — matched on the exact song id",
         wordSynced = false,
     ),
+    QQ_MUSIC(
+        label = "QQ Music",
+        detail = "Whole lines from QQ Music's catalogue — matched on the exact song mid",
+        wordSynced = false,
+    ),
     KUGOU(
         label = "KuGou",
         detail = "Whole lines, strong outside the English catalogue",

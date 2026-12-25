@@ -16,6 +16,7 @@ import com.music.bitchord.data.sources.addon.DetectedFormat
 import com.music.bitchord.data.sources.addon.SourceFormats
 import com.music.bitchord.data.sources.module.LxScriptRuntime
 import com.music.bitchord.data.sources.netease.NeteaseSource
+import com.music.bitchord.data.sources.qqmusic.QqMusicSource
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.playback.audio.LosslessOutput
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -616,6 +617,8 @@ object SourceRegistry {
         SourceKind.LX_SCRIPT -> LxScriptSource(config)
         // [REBITCHORD-PATCH] 内置网易聚合源：单一实例，凭据在 NeteaseAuthStore。
         SourceKind.NETEASE -> NeteaseSource(config)
+        // [REBITCHORD-PATCH] 内置 QQ 音乐聚合源：匿名搜索 + 免费曲取流。
+        SourceKind.QQ_MUSIC -> QqMusicSource(config)
         // Same protocol, same implementation — the kinds differ only in rank.
         SourceKind.CUSTOM_MODULE -> ModuleSource(config)
         SourceKind.MODULE -> ModuleSource(config)
@@ -664,7 +667,7 @@ object SourceRegistry {
             .build()
             .toString()
 
-    private val BUILT_IN_KINDS = listOf(SourceKind.NETEASE, SourceKind.JIOSAAVN, SourceKind.YOUTUBE)
+    private val BUILT_IN_KINDS = listOf(SourceKind.NETEASE, SourceKind.QQ_MUSIC, SourceKind.JIOSAAVN, SourceKind.YOUTUBE)
 
     private const val KEY_SOURCES = "sources"
     /** One-shot migration: existing users must explicitly opt in again. */

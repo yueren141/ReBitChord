@@ -1223,6 +1223,7 @@ private fun SourceRow(
                 SourceKind.ADDON -> SfIcons.Extension
                 SourceKind.LX_SCRIPT -> SfIcons.Extension
                 SourceKind.NETEASE -> SfIcons.MusicNote
+                SourceKind.QQ_MUSIC -> SfIcons.MusicNote
                 SourceKind.CUSTOM_MODULE -> SfIcons.Extension
                 SourceKind.MODULE -> SfIcons.Extension
                 SourceKind.JIOSAAVN -> SfIcons.GraphicEq // or some other icon

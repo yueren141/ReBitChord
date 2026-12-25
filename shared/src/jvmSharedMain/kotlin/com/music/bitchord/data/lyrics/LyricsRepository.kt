@@ -24,7 +24,10 @@ internal fun String.normalizeForLyricsMatch(): String =
         .lowercase()
         .replace(LYRICS_MATCH_NOISE, "")
 
-private val LYRICS_MATCH_NOISE = Regex("[\\p{IsWhite_Space}\\p{IsPunctuation}\\p{IsSymbol}]")
+// 一般类别（\p{Z} 分隔符、\p{P} 标点、\p{S} 符号，外加 \s 的 ASCII 空白）而不是
+// \p{IsWhite_Space}/\p{IsSymbol} 这类属性名：JVM 的 Pattern 不认 IsSymbol，类初始化
+// 时直接抛 ExceptionInInitializerError——第一次按名字匹配歌词就会炸。
+private val LYRICS_MATCH_NOISE = Regex("[\\s\\p{Z}\\p{P}\\p{S}]")
 
 /**
  * The requested name and the name a candidate reports for itself are one song.
@@ -276,6 +279,8 @@ object LyricsRepository {
             LyricsSource.YOUTUBE_MUSIC -> YouTubeMusicLyrics.lyrics(videoId).byVideoId(videoId)
             LyricsSource.LRCLIB -> LrcLib.lyrics(title, artist, durationMs).fuzzy()
             LyricsSource.NETEASE_CLOUD -> NetEase.lyrics(title, artist, durationMs, videoId)
+                ?.let { Fetched(it.lines, if (it.exact) LyricsMatchKind.EXACT else LyricsMatchKind.FUZZY) }
+            LyricsSource.QQ_MUSIC -> QqLyrics.lyrics(title, artist, durationMs, videoId)
                 ?.let { Fetched(it.lines, if (it.exact) LyricsMatchKind.EXACT else LyricsMatchKind.FUZZY) }
             LyricsSource.KUGOU -> KuGou.lyrics(title, artist, durationMs, album).fuzzy()
             LyricsSource.MEGALOBIZ -> Megalobiz.lyrics(title, artist).fuzzy()

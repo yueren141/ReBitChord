@@ -184,6 +184,11 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             com.music.bitchord.data.sources.SourceRegistry.config(configId)?.kind ==
                 com.music.bitchord.data.sources.SourceKind.NETEASE
         }
+        // [REBITCHORD-PATCH] QQ 音乐源身份：只有确认是内置 QQ 源的 id 才按 mid 精确取词。
+        com.music.bitchord.data.qqmusic.QqSourceIdentity.install { configId ->
+            com.music.bitchord.data.sources.SourceRegistry.config(configId)?.kind ==
+                com.music.bitchord.data.sources.SourceKind.QQ_MUSIC
+        }
         com.music.bitchord.playback.PartyPersonalQueueStash.init(this)
         // Which tracks the listener has reverted to YouTube's own upload. Read
         // by [Song.toMediaItem], so it has to be open before the restart

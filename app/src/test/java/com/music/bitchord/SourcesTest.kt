@@ -615,6 +615,16 @@ class SourcesTest {
     }
 
     @Test
+    fun `QQ Music is seeded on by default next to NetEase`() {
+        val sources = SourceRegistry.sourcesForInit(emptyList(), forceJioSaavnOff = true)
+        val qq = sources.single { it.kind == SourceKind.QQ_MUSIC }
+        assertTrue(qq.enabled)
+        assertFalse(qq.kind.needsServer)
+        assertFalse(qq.kind.canServeLossless)
+        assertEquals(SourceKind.NETEASE.rank, qq.kind.rank)
+    }
+
+    @Test
     fun `the opt-in migration disables JioSaavn once for existing installs`() {
         val previouslyEnabled = SourceConfig(kind = SourceKind.JIOSAAVN, enabled = true)
 
