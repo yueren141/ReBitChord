@@ -634,7 +634,7 @@
     <string name="version_cut_fetching">获取中</string>
     <string name="version_cut_measuring">分析中</string>
     <string name="version_cut_aligned">已对齐</string>
-    <string name="automix_enabled_subtitle">根据曲目本身自动把控每次过渡的时机与混合效果。如果手机发热或播放卡顿，请将其关闭。</string>
+    <string name="automix_enabled_subtitle">根据曲目自动把控过渡时机，以平滑自然的淡入淡出衔接。如果手机发热或播放卡顿，请将其关闭。</string>
     <string name="automix_disabled_subtitle">自动把控过渡的时机与混合效果，无需手动调节。在性能较弱的设备上效果可能有所不同。</string>
     <string name="automix_models_downloading">正在下载 Automix（%1$d MB）… %2$d%%。完成前歌曲将使用普通淡入淡出。</string>
     <string name="automix_model">Automix 模型</string>
@@ -1628,4 +1628,10 @@
     <string name="netease_qr_refresh">刷新二维码</string>
     <string name="netease_login_success">登录成功</string>
     <string name="netease_logout">退出登录</string>
+    <string name="bluetooth_metadata_mode_title">蓝牙歌词显示方式</string>
+    <string name="bluetooth_metadata_mode_lyrics">仅歌词</string>
+    <string name="bluetooth_metadata_mode_song_and_lyrics">歌名与歌词</string>
+    <string name="bluetooth_metadata_mode_song_info">仅歌名与歌手</string>
+    <string name="automix_dj_effects">DJ 混音效果</string>
+    <string name="automix_dj_effects_subtitle">节拍同步、滤波扫频、回声与变速；关闭时仅做自然平滑淡入淡出。</string>
 </resources>

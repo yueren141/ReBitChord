@@ -155,7 +155,7 @@ fun TvSettingsScreen(
                             if (automix) "Download failed" else onOff(false)
                         else -> onOff(automix)
                     },
-                    onFocused = { blurb = "Blends one song into the next, matched to their tempo." },
+                    onFocused = { blurb = "Smoothly blends one song into the next at its natural end." },
                     onClick = { AppSettings.setSmartFadeEnabled(!automix) },
                 )
             }

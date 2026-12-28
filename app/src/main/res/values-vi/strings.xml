@@ -1568,4 +1568,10 @@
     <string name="netease_qr_refresh">Làm mới mã QR</string>
     <string name="netease_login_success">Đăng nhập thành công</string>
     <string name="netease_logout">Đăng xuất</string>
+    <string name="bluetooth_metadata_mode_title">Chế độ hiển thị Bluetooth</string>
+    <string name="bluetooth_metadata_mode_lyrics">Lời bài hát</string>
+    <string name="bluetooth_metadata_mode_song_and_lyrics">Tên bài hát và lời</string>
+    <string name="bluetooth_metadata_mode_song_info">Chỉ thông tin bài hát</string>
+    <string name="automix_dj_effects">DJ mixing effects</string>
+    <string name="automix_dj_effects_subtitle">Beat sync, filter sweeps, echo and tempo stretch. Off for a smooth natural crossfade.</string>
 </resources>

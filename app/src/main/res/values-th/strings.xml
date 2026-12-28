@@ -1634,4 +1634,10 @@
     <string name="netease_qr_refresh">สร้าง QR ใหม่</string>
     <string name="netease_login_success">เข้าสู่ระบบสำเร็จ</string>
     <string name="netease_logout">ออกจากระบบ</string>
+    <string name="bluetooth_metadata_mode_title">โหมดแสดงผลบลูทูธ</string>
+    <string name="bluetooth_metadata_mode_lyrics">เนื้อเพลง</string>
+    <string name="bluetooth_metadata_mode_song_and_lyrics">ชื่อเพลงและเนื้อเพลง</string>
+    <string name="bluetooth_metadata_mode_song_info">เฉพาะข้อมูลเพลง</string>
+    <string name="automix_dj_effects">DJ mixing effects</string>
+    <string name="automix_dj_effects_subtitle">Beat sync, filter sweeps, echo and tempo stretch. Off for a smooth natural crossfade.</string>
 </resources>

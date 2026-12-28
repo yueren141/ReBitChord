@@ -1504,4 +1504,10 @@
     <string name="netease_qr_refresh">QR 코드 새로 고침</string>
     <string name="netease_login_success">로그인되었습니다</string>
     <string name="netease_logout">로그아웃</string>
+    <string name="bluetooth_metadata_mode_title">블루투스 표시 모드</string>
+    <string name="bluetooth_metadata_mode_lyrics">가사</string>
+    <string name="bluetooth_metadata_mode_song_and_lyrics">곡명과 가사</string>
+    <string name="bluetooth_metadata_mode_song_info">곡 정보만</string>
+    <string name="automix_dj_effects">DJ mixing effects</string>
+    <string name="automix_dj_effects_subtitle">Beat sync, filter sweeps, echo and tempo stretch. Off for a smooth natural crossfade.</string>
 </resources>

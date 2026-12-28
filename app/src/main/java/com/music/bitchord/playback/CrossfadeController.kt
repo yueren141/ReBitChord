@@ -1180,10 +1180,14 @@ class CrossfadeController(
         val currentAnalysis = analysisFor(currentItem)
         val nextAnalysis = analysisFor(nextItem)
         val analysisState = AppSettings.smartAnalysis.value
-        // The DJ planner is Automix now; there is no separate mode switch.
-        val advanced = true
+        // [REBITCHORD-PATCH] DJ gestures (tempo stretch, filters, echo, beat
+        // phase lock, loop mixes) are opt-in. By default Automix keeps only its
+        // analysis and renders a restrained equal-power crossfade at the
+        // outgoing song's natural end — see [NaturalTransition].
+        val djEffects = AppSettings.automixDjEffects.value
+        val advanced = djEffects
 
-        val plan = planTransition(
+        val rawPlan = planTransition(
             analysis = currentAnalysis,
             nextAnalysis = nextAnalysis,
             currentTrack = currentItem.toTransitionInfo(duration),
@@ -1193,6 +1197,14 @@ class CrossfadeController(
             fadeSeconds = fallbackSeconds,
             mode = CrossfadeMode.SMART,
             advanced = advanced,
+        )
+        val plan = if (djEffects) rawPlan else NaturalTransition.naturalize(
+            plan = rawPlan,
+            duration = duration / 1000.0,
+            nextDuration = nextDuration / 1000.0,
+            analysis = currentAnalysis,
+            nextAnalysis = nextAnalysis,
+            playbackTime = player.currentPosition / 1000.0,
         )
         // One line per distinct verdict rather than one per 250ms tick, so the
         // log says what the planner decided for this pair without burying it.
@@ -1216,9 +1228,10 @@ class CrossfadeController(
         publishMixPreview(currentItem, nextItem, duration, nextDuration, currentAnalysis, nextAnalysis, analysisState, plan, advanced)
 
         // The loop mix first: a pair it can do never reaches the blend below.
-        val loop = loopPlanFor(
+        // Never in natural mode — a loop mix replays and time-stretches decks.
+        val loop = if (djEffects) loopPlanFor(
             player, currentItem, nextItem, currentAnalysis, nextAnalysis, duration, nextDuration, analysisState,
-        )
+        ) else null
         if (loop != null && nextStreamReady(nextItem)) {
             val loopStartMs = (loop.out.loopStart * 1000).roundToLong()
             AppSettings.smartTransitionWindow.value = TransitionWindow(

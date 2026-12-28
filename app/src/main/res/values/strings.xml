@@ -935,7 +935,7 @@
     <string name="version_cut_fetching">fetching</string>
     <string name="version_cut_measuring">analyzing</string>
     <string name="version_cut_aligned">aligned</string>
-    <string name="automix_enabled_subtitle">Times and blends every transition from the tracks themselves. Turn it off if the phone gets hot or playback stutters.</string>
+    <string name="automix_enabled_subtitle">Times and blends transitions smoothly from the tracks themselves. Turn it off if the phone gets hot or playback stutters.</string>
     <string name="automix_disabled_subtitle">Times and blends transitions automatically, without a slider. Performance may vary on slower devices.</string>
     <string name="automix_models_downloading">Downloading Automix (%1$d MB)… %2$d%%. Songs crossfade normally until it finishes.</string>
     <string name="automix_model">Automix model</string>
@@ -1535,4 +1535,10 @@
     <string name="netease_qr_refresh">Refresh QR code</string>
     <string name="netease_login_success">Signed in</string>
     <string name="netease_logout">Sign out</string>
+    <string name="bluetooth_metadata_mode_title">Bluetooth display mode</string>
+    <string name="bluetooth_metadata_mode_lyrics">Lyrics</string>
+    <string name="bluetooth_metadata_mode_song_and_lyrics">Song and lyrics</string>
+    <string name="bluetooth_metadata_mode_song_info">Song info only</string>
+    <string name="automix_dj_effects">DJ mixing effects</string>
+    <string name="automix_dj_effects_subtitle">Beat sync, filter sweeps, echo and tempo stretch. Off for a smooth natural crossfade.</string>
 </resources>

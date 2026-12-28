@@ -163,6 +163,7 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.OutputPcmMode
 import com.music.bitchord.data.settings.BitPerfectMode
 import com.music.bitchord.playback.AudioOutputStatus
+import com.music.bitchord.playback.BluetoothMetadataMode
 import com.music.bitchord.playback.BtLyricsStatus
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectOutput
 import com.music.bitchord.data.settings.AutomixPerformanceMode
@@ -237,9 +238,12 @@ fun SettingsScreen(
     val metered by AppSettings.meteredConnection.collectAsStateWithLifecycle()
     val crossfade by AppSettings.crossfadeSeconds.collectAsStateWithLifecycle()
     val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+    // [REBITCHORD-PATCH] DJ 混音效果（默认关闭，Automix 默认只做自然平滑过渡）
+    val automixDjEffects by AppSettings.automixDjEffects.collectAsStateWithLifecycle()
     // [REBITCHORD-PATCH] 桌面悬浮歌词开关
     val floatingLyrics by AppSettings.floatingLyricsEnabled.collectAsStateWithLifecycle()
     val bluetoothLyrics by AppSettings.bluetoothLyricsEnabled.collectAsStateWithLifecycle()
+    val bluetoothMetadataMode by AppSettings.bluetoothMetadataMode.collectAsStateWithLifecycle()
     // [REBITCHORD-PATCH] 本机锁屏歌词开关
     val lockScreenLyrics by AppSettings.lockScreenLyricsEnabled.collectAsStateWithLifecycle()
     val automixModels by AutomixModels.state.collectAsStateWithLifecycle()
@@ -833,6 +837,7 @@ fun SettingsScreen(
             val miniArtTransitionTitle = stringResource(R.string.automix_mini_art_transition)
             row(
                 automixTitle, "crossfade", "smart fade", "mix",
+                stringResource(R.string.automix_dj_effects).takeIf { smartFade },
                 artTransitionTitle.takeIf { smartFade }, miniArtTransitionTitle.takeIf { smartFade },
             ) {
                 BypassedByBitPerfect(bitPerfectReady) {
@@ -851,6 +856,15 @@ fun SettingsScreen(
                         onClick = { AppSettings.setSmartFadeEnabled(!smartFade) },
                     )
                     if (smartFade) {
+                        SettingsSubRow(
+                            title = stringResource(R.string.automix_dj_effects),
+                            subtitle = stringResource(R.string.automix_dj_effects_subtitle),
+                            checked = automixDjEffects,
+                            onCheckedChange = AppSettings::setAutomixDjEffects,
+                            enabled = !bitPerfectReady,
+                            titleMaxLines = 2,
+                            subtitleEndPadding = 12.dp,
+                        )
                         val artwork by AppSettings.autoMixArtwork.collectAsStateWithLifecycle()
                         SettingsSubRow(
                             title = artTransitionTitle,
@@ -1480,6 +1494,34 @@ fun SettingsScreen(
             // 量级——车机歌词偏早就调小（收回提前量），偏晚就调大（再提前），
             // 诊断行的 +X.Xs 总提前量会跟着变。步进 0.5s，范围 ±10s；自动
             // 适配（后台节流的迟到补偿）照常叠加。
+            // [REBITCHORD-PATCH] 外部蓝牙歌词呈现方式（借鉴 NeriPlayer 的
+            // BluetoothMetadataMode）：仅歌词、歌名与歌词同栏、或只看歌名。
+            if (bluetoothLyrics) {
+                val btModeTitle = stringResource(R.string.bluetooth_metadata_mode_title)
+                val btModeValues = listOf(
+                    BluetoothMetadataMode.LYRICS,
+                    BluetoothMetadataMode.SONG_AND_LYRICS,
+                    BluetoothMetadataMode.SONG_INFO,
+                )
+                val btModeOptions = listOf(
+                    stringResource(R.string.bluetooth_metadata_mode_lyrics),
+                    stringResource(R.string.bluetooth_metadata_mode_song_and_lyrics),
+                    stringResource(R.string.bluetooth_metadata_mode_song_info),
+                )
+                row(
+                    btModeTitle,
+                    "lyrics", "bluetooth", "bt", "avrcp", "display", "mode",
+                    "显示方式", "歌名", "歌词",
+                ) {
+                    SettingsRow(icon = SfIcons.MusicNote, title = btModeTitle)
+                    SegmentedControl(
+                        options = btModeOptions,
+                        selectedIndex = btModeValues.indexOf(bluetoothMetadataMode),
+                        onSelect = { AppSettings.setBluetoothMetadataMode(btModeValues[it]) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+            }
             if (bluetoothLyrics) {
                 val btOffsetTitle = stringResource(R.string.bluetooth_lyrics_offset_title)
                 val btOffsetMs by AppSettings.bluetoothLyricsOffsetMs.collectAsStateWithLifecycle()

@@ -1629,4 +1629,10 @@
     <string name="netease_qr_refresh">QRコードを再生成</string>
     <string name="netease_login_success">ログインしました</string>
     <string name="netease_logout">ログアウト</string>
+    <string name="bluetooth_metadata_mode_title">Bluetooth 表示モード</string>
+    <string name="bluetooth_metadata_mode_lyrics">歌詞</string>
+    <string name="bluetooth_metadata_mode_song_and_lyrics">曲名と歌詞</string>
+    <string name="bluetooth_metadata_mode_song_info">曲情報のみ</string>
+    <string name="automix_dj_effects">DJ mixing effects</string>
+    <string name="automix_dj_effects_subtitle">Beat sync, filter sweeps, echo and tempo stretch. Off for a smooth natural crossfade.</string>
 </resources>

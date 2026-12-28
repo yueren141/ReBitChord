@@ -1657,4 +1657,10 @@
     <string name="netease_qr_refresh">QR कोड रिफ़्रेश करें</string>
     <string name="netease_login_success">लॉग इन हो गया</string>
     <string name="netease_logout">लॉग आउट</string>
+    <string name="bluetooth_metadata_mode_title">ब्लूटूथ प्रदर्शन मोड</string>
+    <string name="bluetooth_metadata_mode_lyrics">गीत के बोल</string>
+    <string name="bluetooth_metadata_mode_song_and_lyrics">गाना और बोल</string>
+    <string name="bluetooth_metadata_mode_song_info">केवल गीत की जानकारी</string>
+    <string name="automix_dj_effects">DJ mixing effects</string>
+    <string name="automix_dj_effects_subtitle">Beat sync, filter sweeps, echo and tempo stretch. Off for a smooth natural crossfade.</string>
 </resources>

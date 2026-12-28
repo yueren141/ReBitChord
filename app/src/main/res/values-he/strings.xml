@@ -1667,4 +1667,10 @@
     <string name="netease_qr_refresh">רענון קוד QR</string>
     <string name="netease_login_success">ההתחברות הושלמה</string>
     <string name="netease_logout">התנתקות</string>
+    <string name="bluetooth_metadata_mode_title">מצב תצוגה בלוטות\'</string>
+    <string name="bluetooth_metadata_mode_lyrics">מילים</string>
+    <string name="bluetooth_metadata_mode_song_and_lyrics">שיר ומילים</string>
+    <string name="bluetooth_metadata_mode_song_info">רק פרטי השיר</string>
+    <string name="automix_dj_effects">DJ mixing effects</string>
+    <string name="automix_dj_effects_subtitle">Beat sync, filter sweeps, echo and tempo stretch. Off for a smooth natural crossfade.</string>
 </resources>

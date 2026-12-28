@@ -1643,6 +1643,14 @@ class PlaybackService : MediaLibraryService() {
                 if (!enabled) BtLyricsStatus.update(BtLyricsStatus.Off)
             }
         }
+        // [REBITCHORD-PATCH] 外部蓝牙歌词元数据模式变化时立即重发一次元数据，
+        // 不必等下一行歌词才切到新的 title/artist 编排。
+        scope.launch {
+            AppSettings.bluetoothMetadataMode.collectLatest { _ ->
+                lastPublishedSubtitle = null
+                updateLyricSubtitle()
+            }
+        }
         // [REBITCHORD-PATCH] 本机锁屏歌词开关：镜像到 @Volatile 字段并立即刷新
         // 一次元数据。开关打开瞬间补拉歌词（同悬浮/蓝牙歌词的理由），并按当前
         // 锁屏状态决定 title 是否切到歌词行——锁屏下打开即生效，无需解锁。
@@ -9377,6 +9385,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun btLyricLineForAvrcp(): String? {
         if (!btLyricsEnabled) return null
+        if (AppSettings.bluetoothMetadataMode.value == BluetoothMetadataMode.SONG_INFO) return null
         if (!isBluetoothAudioConnected()) return null
         return btLyricsCurrentLine
     }
@@ -10008,21 +10017,44 @@ class PlaybackService : MediaLibraryService() {
             // 同时歌名始终可见（与酷狗等蓝牙歌词实现一致）。两条路线喂的是
             // 同一 carLyricsCurrentLine，叠加时行为一致；无歌词行/条件不满足/
             // 开关关闭时不动元数据。
-            val btLine = getBtLyricLine() ?: getLockScreenLyricLine()
-            val withBt = if (!btLine.isNullOrBlank()) {
-                val realTitle = carried.title
-                val realArtist = carried.artist
-                val artistDisplay = listOfNotNull(
-                    realTitle?.takeIf { it.isNotBlank() },
-                    realArtist?.takeIf { it.isNotBlank() },
-                ).joinToString(" · ")
-                carried.buildUpon()
-                    .setTitle(btLine)
-                    .setArtist(artistDisplay.ifEmpty { null })
-                    .apply { realTitle?.let { setAlbumTitle(it) } }
-                    .build()
-            } else {
-                carried
+            val btLine = getBtLyricLine()
+            val withBt = when {
+                !btLine.isNullOrBlank() -> {
+                    // [REBITCHORD-PATCH] 按所选外部歌词模式编排 AVRCP 三格，
+                    // 并做控制字符清理与 240B UTF-8 安全截断（见
+                    // [BluetoothMetadataFormatter]）。
+                    val formatted = BluetoothMetadataFormatter.resolve(
+                        realTitle = carried.title?.toString(),
+                        realArtist = carried.artist?.toString(),
+                        lyricLine = btLine,
+                        mode = AppSettings.bluetoothMetadataMode.value,
+                    )
+                    if (formatted != null) {
+                        carried.buildUpon()
+                            .setTitle(formatted.title)
+                            .setArtist(formatted.artist)
+                            .setAlbumTitle(formatted.album)
+                            .setDisplayTitle(formatted.displayTitle)
+                            .build()
+                    } else {
+                        carried
+                    }
+                }
+                !getLockScreenLyricLine().isNullOrBlank() -> {
+                    val localLine = getLockScreenLyricLine()!!
+                    val realTitle = carried.title
+                    val realArtist = carried.artist
+                    val artistDisplay = listOfNotNull(
+                        realTitle?.takeIf { it.isNotBlank() },
+                        realArtist?.takeIf { it.isNotBlank() },
+                    ).joinToString(" · ")
+                    carried.buildUpon()
+                        .setTitle(localLine)
+                        .setArtist(artistDisplay.ifEmpty { null })
+                        .apply { realTitle?.let { setAlbumTitle(it) } }
+                        .build()
+                }
+                else -> carried
             }
             val subtitle = getSubtitle()
             return if (!subtitle.isNullOrBlank()) {

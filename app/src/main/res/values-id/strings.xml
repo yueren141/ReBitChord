@@ -1628,4 +1628,10 @@
     <string name="netease_qr_refresh">Segarkan kode QR</string>
     <string name="netease_login_success">Berhasil masuk</string>
     <string name="netease_logout">Keluar</string>
+    <string name="bluetooth_metadata_mode_title">Mode tampilan Bluetooth</string>
+    <string name="bluetooth_metadata_mode_lyrics">Lirik</string>
+    <string name="bluetooth_metadata_mode_song_and_lyrics">Judul dan lirik</string>
+    <string name="bluetooth_metadata_mode_song_info">Hanya info lagu</string>
+    <string name="automix_dj_effects">DJ mixing effects</string>
+    <string name="automix_dj_effects_subtitle">Beat sync, filter sweeps, echo and tempo stretch. Off for a smooth natural crossfade.</string>
 </resources>

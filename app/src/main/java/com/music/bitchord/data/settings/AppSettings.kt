@@ -16,6 +16,7 @@ import com.music.bitchord.data.innertube.StreamResolver
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.AutoMixVisualFeed
+import com.music.bitchord.playback.BluetoothMetadataMode
 import com.music.bitchord.playback.EqLayout
 import com.music.bitchord.playback.EqualizerPreset
 import com.music.bitchord.ui.player.AutoMixArtworkPreferences
@@ -295,6 +296,15 @@ object AppSettings {
     val smartFadeEnabled = MutableStateFlow(false)
 
     /**
+     * [REBITCHORD-PATCH] Automix 的「DJ 混音效果」开关，默认关闭。
+     *
+     * 关闭时 Automix 只使用分析结果挑选平滑的淡入淡出窗口，避免两首人声硬撞，
+     * 渲染始终是等功率交叉淡化：不变速、不滤波、不回声、不提前跳到副歌或切掉尾奏
+     * （Neri 式的自然过渡）。打开后才恢复原来的节拍同步、滤波扫频、回声与变速。
+     */
+    val automixDjEffects = MutableStateFlow(false)
+
+    /**
      * [REBITCHORD-PATCH] 桌面悬浮歌词（WindowManager overlay）总开关。开着时
      * PlaybackService 的歌词 tick 会同步喂给悬浮窗；配合手车互联的镜像模式，
      * 歌词随手机画面投到车机（车联歌词卡片的包名门禁之外唯一可行的路）。
@@ -307,6 +317,12 @@ object AppSettings {
      * 车机/带屏音箱的蓝牙界面就能逐行滚动歌词（与主流蓝牙歌词实现一致）。
      */
     val bluetoothLyricsEnabled = MutableStateFlow(false)
+
+    /**
+     * [REBITCHORD-PATCH] 外部蓝牙歌词在 AVRCP 元数据里的呈现方式：
+     * 仅歌词（默认，歌名/歌手挪到 artist + album）、歌名与歌词同栏、或只发歌名。
+     */
+    val bluetoothMetadataMode = MutableStateFlow(BluetoothMetadataMode.LYRICS)
 
     /**
      * [REBITCHORD-PATCH] 蓝牙歌词提前量的用户校准偏移（毫秒，±10s）。
@@ -1094,9 +1110,13 @@ object AppSettings {
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        automixDjEffects.value = prefs.getBoolean(KEY_AUTOMIX_DJ_EFFECTS, false)
         // [REBITCHORD-PATCH] 悬浮歌词开关与位置
         floatingLyricsEnabled.value = prefs.getBoolean(KEY_FLOATING_LYRICS, false)
         bluetoothLyricsEnabled.value = prefs.getBoolean(KEY_BLUETOOTH_LYRICS, false)
+        bluetoothMetadataMode.value = BluetoothMetadataMode.fromStorage(
+            prefs.getString(KEY_BLUETOOTH_METADATA_MODE, null),
+        )
         bluetoothLyricsOffsetMs.value = prefs.getInt(KEY_BLUETOOTH_LYRICS_OFFSET_MS, 0)
         lockScreenLyricsEnabled.value = prefs.getBoolean(KEY_LOCK_SCREEN_LYRICS, false)
         floatingLyricsOffsetX.value = prefs.getInt(KEY_FLOATING_LYRICS_X, 0)
@@ -1440,6 +1460,12 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
     }
 
+    /** [REBITCHORD-PATCH] DJ 混音效果开关（默认关闭，见 [automixDjEffects]）。 */
+    fun setAutomixDjEffects(value: Boolean) {
+        automixDjEffects.value = value
+        prefs.edit().putBoolean(KEY_AUTOMIX_DJ_EFFECTS, value).apply()
+    }
+
     /** [REBITCHORD-PATCH] 悬浮歌词开关。 */
     fun setFloatingLyricsEnabled(value: Boolean) {
         floatingLyricsEnabled.value = value
@@ -1450,6 +1476,13 @@ object AppSettings {
     fun setBluetoothLyricsEnabled(value: Boolean) {
         bluetoothLyricsEnabled.value = value
         prefs.edit().putBoolean(KEY_BLUETOOTH_LYRICS, value).apply()
+    }
+
+    /** [REBITCHORD-PATCH] 外部蓝牙歌词元数据呈现方式。 */
+    fun setBluetoothMetadataMode(value: BluetoothMetadataMode) {
+        if (bluetoothMetadataMode.value == value) return
+        bluetoothMetadataMode.value = value
+        prefs.edit().putString(KEY_BLUETOOTH_METADATA_MODE, value.storageValue).apply()
     }
 
     /**
@@ -2508,12 +2541,14 @@ object AppSettings {
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
+    private const val KEY_AUTOMIX_DJ_EFFECTS = "automix_dj_effects"
     // [REBITCHORD-PATCH] 悬浮歌词
     private const val KEY_FLOATING_LYRICS = "floating_lyrics_enabled"
     private const val KEY_FLOATING_LYRICS_X = "floating_lyrics_offset_x"
     private const val KEY_FLOATING_LYRICS_Y = "floating_lyrics_offset_y"
     // [REBITCHORD-PATCH] 蓝牙歌词
     private const val KEY_BLUETOOTH_LYRICS = "bluetooth_lyrics_enabled"
+    private const val KEY_BLUETOOTH_METADATA_MODE = "bluetooth_metadata_mode"
     private const val KEY_BLUETOOTH_LYRICS_OFFSET_MS = "bluetooth_lyrics_offset_ms"
     // [REBITCHORD-PATCH] 本机锁屏歌词
     private const val KEY_LOCK_SCREEN_LYRICS = "lock_screen_lyrics_enabled"

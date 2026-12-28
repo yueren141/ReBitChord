@@ -1628,4 +1628,10 @@
     <string name="netease_qr_refresh">重新產生 QR 碼</string>
     <string name="netease_login_success">登入成功</string>
     <string name="netease_logout">登出</string>
+    <string name="bluetooth_metadata_mode_title">藍牙歌詞顯示方式</string>
+    <string name="bluetooth_metadata_mode_lyrics">僅歌詞</string>
+    <string name="bluetooth_metadata_mode_song_and_lyrics">歌名與歌詞</string>
+    <string name="bluetooth_metadata_mode_song_info">僅歌名與歌手</string>
+    <string name="automix_dj_effects">DJ 混音效果</string>
+    <string name="automix_dj_effects_subtitle">節拍同步、濾波掃頻、回聲與變速；關閉時僅做自然平滑淡入淡出。</string>
 </resources>

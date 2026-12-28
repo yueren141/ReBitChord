@@ -1667,4 +1667,10 @@
     <string name="netease_qr_refresh">Atualizar código QR</string>
     <string name="netease_login_success">Sessão iniciada</string>
     <string name="netease_logout">Sair</string>
+    <string name="bluetooth_metadata_mode_title">Modo de exibição Bluetooth</string>
+    <string name="bluetooth_metadata_mode_lyrics">Letra</string>
+    <string name="bluetooth_metadata_mode_song_and_lyrics">Música e letra</string>
+    <string name="bluetooth_metadata_mode_song_info">Apenas informações da música</string>
+    <string name="automix_dj_effects">DJ mixing effects</string>
+    <string name="automix_dj_effects_subtitle">Beat sync, filter sweeps, echo and tempo stretch. Off for a smooth natural crossfade.</string>
 </resources>
