@@ -99,8 +99,8 @@ enum class LyricsSource(
     ),
     QQ_MUSIC(
         label = "QQ Music",
-        detail = "Whole lines from QQ Music's catalogue — matched on the exact song mid",
-        wordSynced = false,
+        detail = "Word-by-word QRC karaoke timings from QQ Music — matched on the exact song mid",
+        wordSynced = true,
     ),
     KUGOU(
         label = "KuGou",
