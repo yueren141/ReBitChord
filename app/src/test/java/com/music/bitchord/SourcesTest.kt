@@ -1418,6 +1418,52 @@ class SourcesTest {
         assertFalse("the patient lookup cancelled the later source", slowLossless.cancelled)
     }
 
+    /**
+     * [REBITCHORD-PATCH] Starting on the best available quality: give the
+     * ranked sources a short window and take the best rendition that answers
+     * inside it, rather than the first one past the post. That avoids a
+     * mid-song quality swap for any catalogue quick enough to answer.
+     */
+    @Test
+    fun `best-on-start window picks the best rendition inside the window`() = runBlocking {
+        val slowLossless = FakeSource("Ricky's Addon", answerAfterMs = 150, format = StreamFormat("flac"))
+        val quickLossy = FakeSource("JioSaavn", answerAfterMs = 5, format = StreamFormat("mp4", kbps = 320))
+        val (source, stream) = SourceResolver.bestAcross(
+            listOf(slowLossless, quickLossy),
+            raceTarget(),
+            StreamRequest.Lossless,
+            collectAll = true,
+            timeoutMs = 600,
+        )!!
+        assertEquals("Ricky's Addon", source.displayName)
+        assertEquals("flac", stream.format.codec)
+        assertFalse(slowLossless.cancelled)
+    }
+
+    /**
+     * [REBITCHORD-PATCH] The window is bounded: a source slower than the
+     * window must not hold up playback, and its answer is left to the
+     * background upgrade rather than delaying the first note.
+     */
+    @Test
+    fun `best-on-start window gives up on a source still answering`() = runBlocking {
+        val slowLossless = FakeSource("Ricky's Addon", answerAfterMs = 1_500, format = StreamFormat("flac"))
+        val quickLossy = FakeSource("JioSaavn", answerAfterMs = 5, format = StreamFormat("mp4", kbps = 320))
+        val elapsed = measureTimeMillis {
+            val (source, stream) = SourceResolver.bestAcross(
+                listOf(slowLossless, quickLossy),
+                raceTarget(),
+                StreamRequest.Lossless,
+                collectAll = true,
+                timeoutMs = 200,
+            )!!
+            assertEquals("JioSaavn", source.displayName)
+            assertEquals(320, stream.format.kbps)
+        }
+        assertTrue("window took ${elapsed}ms", elapsed < 1_000)
+        assertTrue(slowLossless.cancelled)
+    }
+
     @Test
     fun `upgrade refuses same title and runtime from a different artist`() = runBlocking {
         val wrongMexico = FakeSource(

@@ -283,7 +283,20 @@ object SourceResolver {
      * runs with sound already playing and is where a slow source's better answer
      * gets its hearing.
      */
-    suspend fun substituteForYouTube(target: TrackMatcher.Target): SourceStream? {
+    /**
+     * [REBITCHORD-PATCH] Whether playback should give the ranked sources a
+     * short head start to start on the best available rendition instead of
+     * starting on YouTube and upgrading mid-song. Only on the highest quality
+     * rung, and only when a source ranked above YouTube is actually enabled.
+     */
+    fun wantsBestOnStart(): Boolean =
+        requestForNow() is StreamRequest.Lossless &&
+            SourceRegistry.activeForPlayback().any { it.kind != SourceKind.YOUTUBE }
+
+    suspend fun substituteForYouTube(
+        target: TrackMatcher.Target,
+        preferBestWithinMs: Long? = null,
+    ): SourceStream? {
         // Video rows always use YouTube's own stream unless the listener
         // explicitly converts the current item in the player. A module match
         // is another recording and can be a wrong song altogether.
@@ -291,8 +304,16 @@ object SourceResolver {
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
         val request = requestForNow()
-        val (source, stream) = bestAcross(rankedAbove(youtube.configId, active), target, request)
-            ?: return null
+        // [REBITCHORD-PATCH] With a start window, collect every answer that
+        // lands inside it and pick the best rendition (lossless beats 320,
+        // 320 beats 128) rather than taking the first one past the post.
+        val (source, stream) = bestAcross(
+            rankedAbove(youtube.configId, active),
+            target,
+            request,
+            collectAll = preferBestWithinMs != null,
+            timeoutMs = preferBestWithinMs,
+        ) ?: return null
         // Says what was found, not what the caller will do with it. This
         // line used to read "substituted" unconditionally, including for
         // streams the caller went on to refuse — which made a log of a
@@ -998,6 +1019,9 @@ object SourceResolver {
      * @param refine runs on each source's answer inside that source's own
      *   lookup, so its cost is paid in parallel. It may rewrite the stream
      *   (with what its bytes turned out to be) or refuse it with null.
+     * @param collectAll [REBITCHORD-PATCH] keeps the race open for every
+     *   answer that arrives before [timeoutMs] and picks the best rendition,
+     *   without holding each source's own search open for its patient window.
      * @param timeoutMs ends the race at that point with whatever has already
      *   answered, rather than losing those answers along with the slow ones.
      * @param driftSec the [strictLength] bar — see [matchAndStream].
@@ -1018,6 +1042,7 @@ object SourceResolver {
         checkFileLength: Boolean = false,
         refine: suspend (MusicSource, SourceStream) -> SourceStream? = { _, stream -> stream },
         timeoutMs: Long? = null,
+        collectAll: Boolean = false,
         accept: (MusicSource, SourceStream) -> Boolean = { _, _ -> true },
     ): Pair<MusicSource, SourceStream>? = coroutineScope {
         val until = timeoutMs?.let { System.nanoTime() + it * 1_000_000 }
@@ -1072,7 +1097,7 @@ object SourceResolver {
                 // playing, and its caller explicitly requested every source's
                 // patient result. Let every source finish so a fast lower tier
                 // cannot cancel a later, better rendition.
-                if (best != null && !waitForAll) break
+                if (best != null && !waitForAll && !collectAll) break
             }
         } finally {
             running.forEach { it.cancel() }

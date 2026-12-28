@@ -6461,6 +6461,15 @@ class PlaybackService : MediaLibraryService() {
      * mid-song, which is the trade this whole path exists to make: a short
      * break in the audio, in exchange for the listener hearing something now
      * rather than waiting in silence for the good copy.
+     *
+     * [REBITCHORD-PATCH] On the highest quality rung the ranked sources get a
+     * short head start ([QUALITY_FIRST_WINDOW_MS]) to produce the best rendition
+     * they have before YouTube is allowed to start the track. That turns the
+     * common case — a built-in catalogue or a warm addon that answers in a
+     * second or two — into a clean start on the best available quality with no
+     * mid-song swap and no "upgrading quality" interruption. A slower or
+     * missing source still falls through to the race above, so the wait is
+     * bounded and [QualityUpgrade] still has the last word.
      */
     private suspend fun resolveWithModulePriority(
         videoId: String,
@@ -6479,13 +6488,19 @@ class PlaybackService : MediaLibraryService() {
         }
         if (DirectSourceGate.isActive()) return resolveDirect(videoId, target)
         NerdStats.onLosslessRaceStart(videoId)
+        val bestOnStart = SourceResolver.wantsBestOnStart()
         // Both legs are parented to the service's scope rather than to the
         // caller, so neither inherits whose track this is — see
         // [TrackLog.about]. Without it the module walk and the client walk both
         // log from a scope that knows nothing, which is most of what a resolve
         // has to say about itself.
         val lookup = scope.async(Dispatchers.IO + TrackLog.about(videoId)) {
-            withTimeoutOrNull(SUBSTITUTE_TIMEOUT_MS) { SourceResolver.substituteForYouTube(target) }
+            withTimeoutOrNull(SUBSTITUTE_TIMEOUT_MS) {
+                SourceResolver.substituteForYouTube(
+                    target = target,
+                    preferBestWithinMs = QUALITY_FIRST_WINDOW_MS.takeIf { bestOnStart },
+                )
+            }
         }
         // Started now rather than after the modules have had their say, and
         // wrapped rather than thrown from: it is awaited only on the paths
@@ -6495,24 +6510,36 @@ class PlaybackService : MediaLibraryService() {
             runCatching { StreamResolver.resolve(videoId) }
         }
 
-        // First past the post. A null because [lookup] won is a module miss; a
-        // null because [fallback] won means YouTube has a URL and the modules
-        // are still looking — [lookup.isActive] below is what tells those
-        // apart, which is the question the old head start answered by timing
-        // out rather than by asking.
-        val quick: SourceStream? = select {
-            lookup.onAwait { it }
-            // A fallback that finished without a URL has not won anything.
-            //
-            // This clause used to yield null unconditionally, which treats "the
-            // YouTube walk is over" as "YouTube has a URL" — true only while
-            // failing was the slow outcome. It no longer is: [StreamResolver]
-            // now answers a known-unplayable track immediately, so the losing
-            // leg crosses the line first and, before this, took the track down
-            // with it while a module lookup that was about to succeed was still
-            // running. Exactly the case in the report — an age-gated track that
-            // YouTube would never serve and a catalogue that had it all along.
-            fallback.onAwait { resolved -> if (resolved.isSuccess) null else lookup.await() }
+        // [REBITCHORD-PATCH] With the best quality requested, give the ranked
+        // sources a bounded head start and take the best rendition that lands
+        // inside it. On a timeout the lookup is still running and is handed to
+        // [QualityUpgrade] below; a lookup that finished with null means the
+        // catalogues genuinely had nothing, so YouTube starts at once.
+        val quick: SourceStream? = if (bestOnStart) {
+            val headStart = withTimeoutOrNull(QUALITY_FIRST_WINDOW_MS) { lookup.await() }
+            if (headStart != null) headStart
+            else if (lookup.isCompleted) lookup.await() else null
+        } else {
+            // First past the post. A null because [lookup] won is a module
+            // miss; a null because [fallback] won means YouTube has a URL and
+            // the modules are still looking — [lookup.isActive] below is what
+            // tells those apart, which is the question the old head start
+            // answered by timing out rather than by asking.
+            select {
+                lookup.onAwait { it }
+                // A fallback that finished without a URL has not won anything.
+                //
+                // This clause used to yield null unconditionally, which treats
+                // "the YouTube walk is over" as "YouTube has a URL" — true only
+                // while failing was the slow outcome. It no longer is:
+                // [StreamResolver] now answers a known-unplayable track
+                // immediately, so the losing leg crosses the line first and,
+                // before this, took the track down with it while a module
+                // lookup that was about to succeed was still running. Exactly
+                // the case in the report — an age-gated track that YouTube
+                // would never serve and a catalogue that had it all along.
+                fallback.onAwait { resolved -> if (resolved.isSuccess) null else lookup.await() }
+            }
         }
 
         // A manifest cannot be substituted here, however good it is. This
@@ -11437,6 +11464,17 @@ class PlaybackService : MediaLibraryService() {
          * enough that a dead server costs a pause rather than a stall.
          */
         const val SUBSTITUTE_TIMEOUT_MS = 20_000L
+
+        /**
+         * [REBITCHORD-PATCH] Head start given to the ranked sources when the
+         * listener wants the best quality on start. Long enough for the built-in
+         * catalogues (search + vkey/eapi) and a warm addon to answer, short
+         * enough that a cold server costs a brief pause rather than a stall.
+         * If nothing answers inside this window, playback falls back to
+         * YouTube immediately and the running lookup is handed to
+         * [QualityUpgrade] as before.
+         */
+        const val QUALITY_FIRST_WINDOW_MS = 3_000L
 
         /**
          * How much of a track has to be left for a mid-track quality swap to
