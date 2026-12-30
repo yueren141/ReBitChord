@@ -34,6 +34,17 @@ interface DesktopWindow {
   onStateChange?(callback: (state: { maximized: boolean; fullscreen: boolean }) => void): () => void;
 }
 
+export interface UpdateInfo {
+  current: string;
+  latest: string;
+  pageUrl: string;
+  downloadUrl: string | null;
+  assetName: string | null;
+  updateAvailable: boolean;
+}
+
+export type UpdateCheckResult = { ok: true; info: UpdateInfo } | { ok: false; error: string };
+
 export type ThumbarAction = 'toggleShuffle' | 'previous' | 'togglePlay' | 'next' | 'cycleRepeat';
 
 export interface ThumbarState {
@@ -71,6 +82,12 @@ interface DesktopApi {
   config?: {
     get(): Promise<Record<string, unknown>>;
     set(patch: Record<string, unknown>): Promise<Record<string, unknown>>;
+  };
+  /** Startup update prompt and Settings → Desktop's manual check (web/desktop/src/updater.ts). */
+  updater?: {
+    version(): Promise<string>;
+    check(): Promise<UpdateCheckResult | null>;
+    download(url: string): Promise<boolean>;
   };
   playback?: {
     get(): Promise<SavedPlayback | null>;

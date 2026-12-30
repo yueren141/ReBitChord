@@ -799,6 +799,16 @@ const zhEntries: Record<string, string> = {
   'Track log': '播放日志',
   'Show current track': '只看当前曲目',
   'Show everything': '显示全部',
+
+  // ── Desktop app updates
+  'App Updates': '应用更新',
+  'Check for Updates': '检查更新',
+  'Download v{version}': '下载 v{version}',
+  'Version {latest} is available (installed: {version}).': '发现新版本 {latest}（当前已安装：{version}）。',
+  'Up to date (version {version}).': '已是最新版本（{version}）。',
+  'Installed version {version}. ReBitChord checks GitHub for updates when it starts.':
+    '当前版本 {version}。启动时会检查 GitHub 是否有新版本。',
+  'Could not check for updates right now.': '暂时无法检查更新，请稍后重试。',
 };
 
 const zhDictionary = new Map<string, string>(Object.entries(zhEntries));

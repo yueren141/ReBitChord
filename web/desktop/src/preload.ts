@@ -41,6 +41,11 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
     export: (name: string, content: string) => ipcRenderer.invoke('bitchord-backup:export', name, content),
     import: () => ipcRenderer.invoke('bitchord-backup:import'),
   },
+  updater: {
+    version: () => ipcRenderer.invoke('bitchord-backup:version'),
+    check: () => ipcRenderer.invoke('bitchord-updater:check'),
+    download: (url: string) => ipcRenderer.invoke('bitchord-updater:download', url),
+  },
   config: {
     get: () => ipcRenderer.invoke('bitchord-config:get'),
     set: (patch: unknown) => ipcRenderer.invoke('bitchord-config:set', patch),

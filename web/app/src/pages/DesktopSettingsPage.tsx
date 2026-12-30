@@ -1,5 +1,5 @@
-import { DatabaseBackup, Download, Monitor, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { DatabaseBackup, Download, Monitor, RefreshCw, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PageHeader } from '@/components/PageHeader';
 import { Select } from '@/components/Select';
@@ -30,6 +30,37 @@ export default function DesktopSettingsPage() {
   // a line on the page rather than a toast (SettingsSheet.kt's reasoning).
   const [status, setStatus] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [update, setUpdate] = useState<{
+    checking: boolean;
+    version: string | null;
+    latest: string | null;
+    available: boolean;
+    url: string | null;
+    error: boolean;
+  }>({ checking: false, version: null, latest: null, available: false, url: null, error: false });
+
+  const checkUpdate = async () => {
+    const updater = desktop?.updater;
+    if (!updater) return;
+    setUpdate((u) => ({ ...u, checking: true, error: false }));
+    const result = await updater.check().catch(() => null);
+    if (!result || !result.ok) {
+      setUpdate((u) => ({ ...u, checking: false, error: true }));
+      return;
+    }
+    setUpdate({
+      checking: false,
+      version: result.info.current,
+      latest: result.info.latest,
+      available: result.info.updateAvailable,
+      url: result.info.downloadUrl ?? result.info.pageUrl,
+      error: false,
+    });
+  };
+
+  useEffect(() => {
+    void checkUpdate();
+  }, []);
 
   const onExport = async () => {
     setStatus(null);
@@ -87,6 +118,51 @@ export default function DesktopSettingsPage() {
             />
           </div>
         </section>
+
+        {desktop?.updater && (
+          <>
+            <section className={settingsUi.group} aria-label={t('App Updates')}>
+              <div className={settingsUi.integrationPlain}>
+                <span className={settingsUi.integrationName}>
+                  <RefreshCw size={18} className="inline-block align-[-3px] me-2" />
+                  {t('App Updates')}
+                </span>
+                <div className="flex gap-2">
+                  {update.available && update.url && (
+                    <button
+                      className={settingsUi.primaryButton}
+                      onClick={() => void desktop?.updater?.download(update.url!)}
+                    >
+                      <Download size={14} className="inline-block align-[-2px] me-1.5" />
+                      {t('Download v{version}', { version: update.latest ?? '' })}
+                    </button>
+                  )}
+                  <button
+                    className={settingsUi.secondaryButton}
+                    disabled={update.checking}
+                    onClick={() => void checkUpdate()}
+                  >
+                    {update.checking ? t('Checking…') : t('Check for Updates')}
+                  </button>
+                </div>
+              </div>
+            </section>
+            <p className={settingsUi.footer}>
+              {update.error
+                ? t('Could not check for updates right now.')
+                : update.available && update.latest
+                  ? t('Version {latest} is available (installed: {version}).', {
+                      latest: update.latest,
+                      version: update.version ?? '',
+                    })
+                  : update.latest
+                    ? t('Up to date (version {version}).', { version: update.version ?? update.latest })
+                    : t('Installed version {version}. ReBitChord checks GitHub for updates when it starts.', {
+                        version: update.version ?? '…',
+                      })}
+            </p>
+          </>
+        )}
 
         {desktop?.backup && (
           <>

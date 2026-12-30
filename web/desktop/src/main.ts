@@ -20,6 +20,7 @@ import { ensureAppFolders } from './appPaths';
 import { revealDownload, saveDownload } from './downloads';
 import { configFlush, configGet, configSet } from './configStore';
 import { playbackFlush, playbackGet, playbackSaveNow, playbackSet } from './playbackStore';
+import { checkForUpdates, checkForUpdatesOnStartup } from './updater';
 import { browserWindows, closeBrowserWindow, openBrowserWindow, openExternally, opensInApp } from './windows';
 
 
@@ -374,6 +375,22 @@ app.whenReady().then(async () => {
     return mainWindow.isFullScreen();
   });
 
+  // GitHub release updates: startup prompt and Settings → Desktop's manual check.
+  ipcMain.handle('bitchord-updater:check', (event) =>
+    fromPage(event) ? checkForUpdates({ force: true, notify: false }) : null,
+  );
+  ipcMain.handle('bitchord-updater:download', (event, url: unknown) => {
+    if (!fromPage(event) || typeof url !== 'string') return false;
+    try {
+      const { protocol, hostname } = new URL(url);
+      if (protocol !== 'https:' || !/(^|\.)githubusercontent\.com$|^github\.com$/.test(hostname)) return false;
+      openExternally(url);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
   // Window control IPC for the frameless custom title bar.
   ipcMain.on('window:minimize', (event) => {
     if (fromPage(event)) mainWindow?.minimize();
@@ -388,6 +405,7 @@ app.whenReady().then(async () => {
   });
 
   createMainWindow();
+  checkForUpdatesOnStartup(() => mainWindow);
   app.on('activate', showMainWindow);
 });
 
