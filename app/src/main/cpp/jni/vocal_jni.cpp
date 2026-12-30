@@ -66,6 +66,62 @@ Java_com_music_bitchord_playback_smart_VocalSpectrogram_nativeCompute(
   return result;
 }
 
+// Complex STFT in the same [channel][bin][frame] layout, with re/im
+// interleaved so a mask can be applied before iSTFT reconstruction.
+JNIEXPORT jfloatArray JNICALL
+Java_com_music_bitchord_playback_smart_VocalSpectrogram_nativeComputeComplex(
+    JNIEnv* env,
+    jclass /* clazz */,
+    jfloatArray left,
+    jfloatArray right,
+    jdouble sample_rate) {
+  if (left == nullptr || right == nullptr) return nullptr;
+  const jsize left_count = env->GetArrayLength(left);
+  const jsize right_count = env->GetArrayLength(right);
+  std::vector<std::vector<float>> channels(2);
+  channels[0].resize(static_cast<size_t>(left_count));
+  channels[1].resize(static_cast<size_t>(right_count));
+  if (left_count > 0) env->GetFloatArrayRegion(left, 0, left_count, channels[0].data());
+  if (right_count > 0) env->GetFloatArrayRegion(right, 0, right_count, channels[1].data());
+
+  const bitchord::smart::ComplexVocalSpectrogram spectrogram =
+      bitchord::smart::ComputeComplexVocalSpectrogram(channels, sample_rate);
+  const jsize produced = static_cast<jsize>(spectrogram.values.size());
+  jfloatArray result = env->NewFloatArray(produced);
+  if (result == nullptr) return nullptr;
+  if (produced > 0) env->SetFloatArrayRegion(result, 0, produced, spectrogram.values.data());
+  return result;
+}
+
+// Inverse STFT: returns planar stereo concatenated as [left..., right...].
+JNIEXPORT jfloatArray JNICALL
+Java_com_music_bitchord_playback_smart_VocalSpectrogram_nativeReconstruct(
+    JNIEnv* env,
+    jclass /* clazz */,
+    jfloatArray complex_values,
+    jint frames,
+    jdouble sample_rate) {
+  if (complex_values == nullptr || frames <= 0) return nullptr;
+  const jsize count = env->GetArrayLength(complex_values);
+  std::vector<float> values(static_cast<size_t>(count));
+  if (count > 0) env->GetFloatArrayRegion(complex_values, 0, count, values.data());
+
+  std::vector<std::vector<float>> out;
+  if (!bitchord::smart::ReconstructFromComplexSpectrogram(
+          values, static_cast<size_t>(frames), sample_rate, out)) {
+    return nullptr;
+  }
+  const size_t per_channel = out.front().size();
+  jfloatArray result = env->NewFloatArray(static_cast<jsize>(per_channel * 2));
+  if (result == nullptr) return nullptr;
+  if (per_channel > 0) {
+    env->SetFloatArrayRegion(result, 0, static_cast<jsize>(per_channel), out[0].data());
+    env->SetFloatArrayRegion(result, static_cast<jsize>(per_channel),
+                             static_cast<jsize>(per_channel), out[1].data());
+  }
+  return result;
+}
+
 JNIEXPORT jint JNICALL
 Java_com_music_bitchord_playback_smart_VocalSpectrogram_nativeBins(
     JNIEnv* /* env */, jclass /* clazz */) {

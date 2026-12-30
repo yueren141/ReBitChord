@@ -54,6 +54,36 @@ object VocalSpectrogram {
     }
 
     /**
+     * Complex STFT in the same bin-major layout as [Spectrogram], with real and
+     * imaginary parts interleaved: cell `(c, b, f)` starts at
+     * `((c * bins + b) * frames + f) * 2`. Keeping the phase lets a vocal mask
+     * estimated on the magnitude spectrum be applied before iSTFT reconstruction.
+     */
+    fun computeComplex(left: FloatArray, right: FloatArray, rate: Double = sampleRate): Complex? {
+        if (!available || left.isEmpty() || left.size != right.size) return null
+        val values = nativeComputeComplex(left, right, rate) ?: return null
+        if (values.isEmpty()) return null
+        return Complex(values, frames = values.size / (CHANNELS * bins * 2), bins = bins)
+    }
+
+    /** Inverse of [computeComplex], returning planar stereo PCM as (left, right). */
+    fun reconstruct(complex: Complex): Pair<FloatArray, FloatArray>? {
+        if (!available || complex.frames <= 0) return null
+        val flat = nativeReconstruct(complex.values, complex.frames, sampleRate) ?: return null
+        if (flat.size % 2 != 0) return null
+        val perChannel = flat.size / 2
+        return flat.copyOfRange(0, perChannel) to flat.copyOfRange(perChannel, flat.size)
+    }
+
+    data class Complex(val values: FloatArray, val frames: Int, val bins: Int) {
+        override fun equals(other: Any?): Boolean =
+            this === other || (other is Complex && frames == other.frames &&
+                bins == other.bins && values.contentEquals(other.values))
+
+        override fun hashCode(): Int = 31 * (31 * values.contentHashCode() + frames) + bins
+    }
+
+    /**
      * Bin-major, flattened: channel c, bin b, frame f is at `(c * bins + b) * frames + f`. That
      * ordering is not the natural one for an STFT computed a frame at a time; it is chosen to
      * match the model's `[1, 2, bins, frames]` tensor exactly, so nothing has to transpose.
@@ -69,6 +99,8 @@ object VocalSpectrogram {
     const val CHANNELS = 2
 
     @JvmStatic private external fun nativeCompute(left: FloatArray, right: FloatArray, rate: Double): FloatArray
+    @JvmStatic private external fun nativeComputeComplex(left: FloatArray, right: FloatArray, rate: Double): FloatArray?
+    @JvmStatic private external fun nativeReconstruct(complex: FloatArray, frames: Int, rate: Double): FloatArray?
     @JvmStatic private external fun nativeBins(): Int
     @JvmStatic private external fun nativeSampleRate(): Double
     @JvmStatic private external fun nativeHop(): Int

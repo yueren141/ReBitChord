@@ -76,4 +76,35 @@ VocalSpectrogram ComputeVocalSpectrogram(
   double sample_rate
 );
 
+/**
+ * Same forward STFT, but keeps the complex spectrum (re, im interleaved) so a
+ * vocal mask estimated by the model can be applied to phase as well as
+ * magnitude and the result inverted. Layout is [channel][bin][frame] with two
+ * floats per cell, matching [1, 2, bins, frames] plus an imaginary component.
+ */
+struct ComplexVocalSpectrogram {
+  std::vector<float> values;
+  size_t frames = 0;
+};
+
+ComplexVocalSpectrogram ComputeComplexVocalSpectrogram(
+  const std::vector<std::vector<float>>& channels,
+  double sample_rate
+);
+
+/**
+ * Inverse of [ComputeComplexVocalSpectrogram]: Hermitian completion, inverse
+ * FFT, periodic Hann window and overlap-add, then removal of the reflect
+ * padding so the result has the original sample count in each channel.
+ *
+ * Returns false when the layout or sample rate is invalid. `out_channels` is
+ * resized to two channels of the reconstructed length on success.
+ */
+bool ReconstructFromComplexSpectrogram(
+  const std::vector<float>& complex_values,
+  size_t frames,
+  double sample_rate,
+  std::vector<std::vector<float>>& out_channels
+);
+
 }  // namespace bitchord::smart
